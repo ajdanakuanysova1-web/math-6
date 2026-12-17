@@ -1,0 +1,3965 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Математика • 6-сынып | 3D Интерактивті Флипбук</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --navy-dark: #0f172a;
+      --navy: #1e3a8a;
+      --navy-mid: #2563eb;
+      --terracotta: #ea580c;
+      --terracotta-light: #fff7ed;
+      --gold: #f59e0b;
+      --gold-light: #fef3c7;
+      --paper-bg: #f8fafc;
+      --card-bg: #ffffff;
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      --border-soft: #cbd5e1;
+      --shadow-book: 0 24px 55px rgba(15, 23, 42, 0.25), 0 8px 20px rgba(30, 58, 138, 0.16);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background:
+        radial-gradient(circle at 20% 25%, rgba(37, 99, 235, 0.12) 0%, transparent 50%),
+        radial-gradient(circle at 82% 72%, rgba(234, 88, 12, 0.08) 0%, transparent 52%),
+        linear-gradient(135deg, #e2e8f0 0%, #f1f5f9 52%, #dbeafe 100%);
+      color: var(--text-main);
+      height: 100vh;
+      width: 100vw;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      user-select: none;
+    }
+
+    h1, h2, h3, .font-heading {
+      font-family: 'Montserrat', sans-serif;
+    }
+
+    /* Ambient Studio Stage */
+    #stage {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      perspective: 2400px;
+      padding: 14px 18px 66px 18px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* Subtle desk glow */
+    #stage::before {
+      content: '';
+      position: absolute;
+      width: 85vw;
+      height: 75vh;
+      background: radial-gradient(ellipse at center, rgba(255, 255, 255, 0.7) 0%, transparent 70%);
+      pointer-events: none;
+    }
+
+    /* 3D Book Container */
+    .book-wrapper {
+      position: relative;
+      width: min(96vw, 1340px);
+      height: min(84vh, 790px);
+      transform-style: preserve-3d;
+      transition: transform 0.7s cubic-bezier(0.25, 0.8, 0.25, 1);
+    }
+
+    /* Center closed cover visually on desktop */
+    @media (min-width: 901px) {
+      .book-wrapper.is-closed {
+        transform: translateX(-25%);
+      }
+      .book-wrapper.is-back-closed {
+        transform: translateX(25%);
+      }
+    }
+
+    /* Physical Book Spine & Backboard */
+    .book-spine-shadow {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 50%;
+      width: 44px;
+      transform: translateX(-50%);
+      background: linear-gradient(90deg,
+        rgba(0,0,0,0) 0%,
+        rgba(15,23,42,0.08) 32%,
+        rgba(15,23,42,0.22) 50%,
+        rgba(15,23,42,0.08) 68%,
+        rgba(0,0,0,0) 100%);
+      z-index: 500;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.5s ease;
+    }
+
+    .book-wrapper:not(.is-closed):not(.is-back-closed) .book-spine-shadow {
+      opacity: 1;
+    }
+
+    /* Individual 3D Sheet (Front + Back) */
+    .sheet {
+      position: absolute;
+      top: 0;
+      right: 0;
+      width: 50%;
+      height: 100%;
+      transform-origin: left center;
+      transform-style: preserve-3d;
+      transition: transform 0.85s cubic-bezier(0.645, 0.045, 0.355, 1);
+      cursor: default;
+    }
+
+    .sheet.flipped {
+      transform: rotateY(-180deg);
+    }
+
+    /* Page Thickness & Realism */
+    .page-face {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      background-color: var(--paper-bg);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 12px 30px rgba(15, 23, 42, 0.16);
+    }
+
+    .page-front {
+      border-radius: 4px 16px 16px 4px;
+      border-left: 1px solid rgba(15, 23, 42, 0.14);
+      background-image: linear-gradient(90deg, rgba(15,23,42,0.04) 0%, rgba(255,255,255,0.95) 100%);
+    }
+
+    .page-back {
+      transform: rotateY(180deg);
+      border-radius: 16px 4px 4px 16px;
+      border-right: 1px solid rgba(15, 23, 42, 0.14);
+      background-image: linear-gradient(270deg, rgba(15,23,42,0.04) 0%, rgba(248,250,252,0.95) 100%);
+    }
+
+    /* Layered paper edge simulation */
+    .page-front::after {
+      content: '';
+      position: absolute;
+      top: 6px;
+      bottom: 6px;
+      right: 0;
+      width: 5px;
+      background: repeating-linear-gradient(90deg, #e2e8f0, #e2e8f0 1px, #ffffff 1px, #ffffff 2px);
+      border-left: 1px solid #cbd5e1;
+      pointer-events: none;
+    }
+
+    .page-back::after {
+      content: '';
+      position: absolute;
+      top: 6px;
+      bottom: 6px;
+      left: 0;
+      width: 5px;
+      background: repeating-linear-gradient(90deg, #e2e8f0, #e2e8f0 1px, #ffffff 1px, #ffffff 2px);
+      border-right: 1px solid #cbd5e1;
+      pointer-events: none;
+    }
+
+    /* Corner Flip Hotspots */
+    .corner-flip {
+      position: absolute;
+      bottom: 0;
+      width: 54px;
+      height: 54px;
+      z-index: 40;
+      cursor: pointer;
+      display: flex;
+      align-items: flex-end;
+      justify-content: flex-end;
+      padding: 8px;
+      opacity: 0.7;
+      transition: opacity 0.2s, transform 0.2s;
+      color: #0f172a;
+      font-weight: 800;
+    }
+    .corner-flip:hover {
+      opacity: 1;
+      transform: scale(1.12);
+    }
+    .corner-next {
+      right: 0;
+      background: linear-gradient(135deg, transparent 50%, rgba(30, 58, 138, 0.12) 52%, rgba(234, 88, 12, 0.35) 100%);
+      border-bottom-right-radius: 16px;
+    }
+    .corner-prev {
+      left: 0;
+      justify-content: flex-start;
+      background: linear-gradient(225deg, transparent 50%, rgba(30, 58, 138, 0.12) 52%, rgba(234, 88, 12, 0.35) 100%);
+      border-bottom-left-radius: 16px;
+    }
+
+    /* Hardcover Styling (Deep Navy Blue & Royal Blue with Gold/Terracotta Accents) */
+    .cover-front {
+      background: linear-gradient(145deg, #0f172a 0%, #1e3a8a 55%, #2563eb 100%);
+      color: #ffffff;
+      padding: 28px 32px;
+      border-radius: 6px 18px 18px 6px;
+      border: 2.5px solid #f59e0b;
+      box-shadow: var(--shadow-book);
+      justify-content: space-between;
+      position: relative;
+    }
+    .cover-front::after { display: none; }
+    .cover-front::before {
+      content: '';
+      position: absolute;
+      inset: 12px;
+      border: 1.5px solid rgba(254, 243, 199, 0.45);
+      border-radius: 4px 12px 12px 4px;
+      pointer-events: none;
+    }
+
+    .cover-spine-strip {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 0;
+      width: 24px;
+      background: linear-gradient(90deg, #0f172a 0%, #1e40af 55%, #0f172a 100%);
+      border-right: 1.5px solid #f59e0b;
+    }
+
+    .cover-back-hard {
+      background: linear-gradient(145deg, #2563eb 0%, #1e3a8a 52%, #0f172a 100%);
+      color: #ffffff;
+      padding: 32px;
+      border-radius: 18px 6px 6px 18px;
+      border: 2.5px solid #f59e0b;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+    }
+    .cover-back-hard::after { display: none; }
+
+    /* Internal Page Scrollable Content */
+    .page-inner {
+      flex: 1;
+      padding: 18px 22px 16px 22px;
+      overflow-y: auto;
+      user-select: text;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+
+    .page-inner::-webkit-scrollbar {
+      width: 5px;
+    }
+    .page-inner::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .page-inner::-webkit-scrollbar-thumb {
+      background: #94a3b8;
+      border-radius: 99px;
+    }
+
+    /* Editorial Top Header */
+    .editorial-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      border-bottom: 1.5px solid #cbd5e1;
+      padding-bottom: 8px;
+      flex-wrap: wrap;
+    }
+
+    .badge-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .badge-section {
+      background: linear-gradient(135deg, #ea580c 0%, #f97316 100%);
+      color: #ffffff;
+      text-shadow: 0 1px 2px rgba(15, 23, 42, 0.25);
+      font-family: 'Montserrat', sans-serif;
+      font-weight: 800;
+      font-size: 11px;
+      letter-spacing: 0.05em;
+      padding: 4px 11px;
+      border-radius: 6px;
+      text-transform: uppercase;
+      white-space: nowrap;
+      box-shadow: 0 2px 6px rgba(234, 88, 12, 0.25);
+    }
+
+    .meta-subject {
+      font-size: 12px;
+      font-weight: 700;
+      color: #1e40af;
+    }
+
+    .page-num-pill {
+      font-size: 11px;
+      font-weight: 700;
+      color: #0f172a;
+      background: #e0e7ff;
+      border: 1px solid #93c5fd;
+      padding: 2px 9px;
+      border-radius: 99px;
+    }
+
+    .topic-title {
+      font-size: clamp(16px, 1.55vw, 21px);
+      font-weight: 800;
+      color: #0f172a;
+      line-height: 1.25;
+    }
+
+    .context-lead {
+      font-size: 12.5px;
+      line-height: 1.48;
+      color: #1e293b;
+      background: linear-gradient(90deg, #f1f5f9 0%, #eff6ff 100%);
+      padding: 10px 12px;
+      border-radius: 10px;
+      border-left: 4px solid #1e40af;
+      border-top: 1px solid #cbd5e1;
+      border-right: 1px solid #bfdbfe;
+      border-bottom: 1px solid #bfdbfe;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+    }
+
+    /* Visual SVG Stage with Interactive Callout Pins */
+    .visual-stage {
+      position: relative;
+      background: linear-gradient(180deg, #f1f5f9 0%, #eff6ff 100%);
+      border: 1.5px solid #93c5fd;
+      border-radius: 12px;
+      padding: 8px;
+      min-height: 175px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      box-shadow: inset 0 1px 4px rgba(15, 23, 42, 0.06);
+    }
+
+    .visual-stage svg {
+      width: 100%;
+      height: 175px;
+      display: block;
+    }
+
+    .callout-pin {
+      position: absolute;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(4px);
+      border: 1.5px solid #3b82f6;
+      padding: 3px 9px;
+      border-radius: 99px;
+      font-size: 10.5px;
+      font-weight: 700;
+      color: #0f172a;
+      box-shadow: 0 3px 10px rgba(15, 23, 42, 0.14);
+      cursor: pointer;
+      transition: transform 0.2s, background 0.2s, color 0.2s;
+      z-index: 5;
+    }
+
+    .callout-pin:hover {
+      transform: scale(1.06);
+      background: #1e3a8a;
+      border-color: #f59e0b;
+      color: #ffffff;
+    }
+
+    .callout-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #ea580c;
+      border: 1.5px solid #ffffff;
+      box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.3);
+      flex-shrink: 0;
+    }
+
+    /* Bottom 3 Infographic Cards */
+    .info-cards-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-top: auto;
+    }
+
+    .info-card {
+      background: #ffffff;
+      border: 1px solid var(--border-soft);
+      border-radius: 11px;
+      padding: 9px 10px;
+      box-shadow: 0 3px 10px rgba(15, 23, 42, 0.05);
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .info-cards-grid .info-card:nth-child(1) {
+      background: #eff6ff;
+      border-color: #bfdbfe;
+    }
+    .info-cards-grid .info-card:nth-child(2) {
+      background: #fff7ed;
+      border-color: #fed7aa;
+    }
+    .info-cards-grid .info-card:nth-child(3) {
+      background: #f8fafc;
+      border-color: #cbd5e1;
+    }
+
+    .info-card-head {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-family: 'Montserrat', sans-serif;
+      font-size: 11px;
+      font-weight: 700;
+      color: #0f172a;
+      border-bottom: 1px solid rgba(15, 23, 42, 0.12);
+      padding-bottom: 4px;
+    }
+
+    .info-icon {
+      width: 18px;
+      height: 18px;
+      border-radius: 5px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 10px;
+      color: #ffffff;
+      flex-shrink: 0;
+    }
+
+    .icon-blue { background: #1e40af; }
+    .icon-coral { background: #ea580c; color: #ffffff; }
+    .icon-teal { background: #2563eb; }
+
+    .info-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 10.8px;
+      line-height: 1.35;
+      color: #1e293b;
+    }
+
+    .info-list li {
+      display: flex;
+      align-items: flex-start;
+      gap: 5px;
+    }
+
+    .num-pill {
+      background: #dbeafe;
+      color: #1e40af;
+      font-weight: 800;
+      font-size: 9.5px;
+      min-width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin-top: 1px;
+      flex-shrink: 0;
+    }
+
+    .num-pill.coral {
+      background: #ffedd5;
+      color: #c2410c;
+    }
+
+    /* Data Tables (Deep Navy Blue Header + Light Blue-Gray Rows) */
+    .data-table-wrap {
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1.5px solid #93c5fd;
+      background: #ffffff;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
+    }
+
+    .data-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 11px;
+    }
+
+    .data-table th {
+      background: #1e3a8a;
+      color: #ffffff;
+      font-family: 'Montserrat', sans-serif;
+      font-weight: 700;
+      text-align: left;
+      padding: 6px 8px;
+      border-right: 1px solid rgba(255,255,255,0.2);
+      border-bottom: 2px solid #f59e0b;
+    }
+
+    .data-table td {
+      padding: 5px 8px;
+      border-top: 1px solid #e2e8f0;
+      border-right: 1px solid #f1f5f9;
+      color: #0f172a;
+      line-height: 1.3;
+    }
+
+    .data-table tr:nth-child(even) td {
+      background: #f1f5f9;
+    }
+
+    .table-note {
+      font-size: 10.5px;
+      background: #fff7ed;
+      color: #9a3412;
+      padding: 5px 8px;
+      border-top: 1px solid #fed7aa;
+      font-weight: 600;
+    }
+
+    /* Task Cards on Right Page */
+    .tasks-container {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .task-card {
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 9px 11px;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    .task-card:hover {
+      border-color: #2563eb;
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.1);
+    }
+
+    .task-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-bottom: 4px;
+      flex-wrap: wrap;
+    }
+
+    .task-title-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .task-num {
+      background: #1e3a8a;
+      color: #ffffff;
+      font-family: 'Montserrat', sans-serif;
+      font-weight: 700;
+      font-size: 10.5px;
+      padding: 2px 7px;
+      border-radius: 5px;
+    }
+
+    .task-name {
+      font-weight: 700;
+      font-size: 12px;
+      color: #0f172a;
+    }
+
+    .task-tags {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .tag-work {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 4px;
+      background: #dbeafe;
+      color: #1e40af;
+    }
+
+    .tag-work.group {
+      background: #ffedd5;
+      color: #c2410c;
+      border: 1px solid #fdba74;
+    }
+
+    .tag-pisa {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 4px;
+      background: #e2e8f0;
+      color: #334155;
+    }
+
+    .task-subtopic {
+      font-size: 10.5px;
+      color: var(--text-muted);
+      margin-bottom: 5px;
+      font-weight: 600;
+    }
+
+    .task-body {
+      font-size: 11.5px;
+      line-height: 1.42;
+      color: #0f172a;
+    }
+
+    .task-body p {
+      margin-bottom: 3px;
+    }
+
+    /* Interactive Check & Solution Area */
+    .task-actions {
+      margin-top: 6px;
+      padding-top: 6px;
+      border-top: 1px dashed #cbd5e1;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .student-input {
+      flex: 1;
+      min-width: 120px;
+      font-family: 'Inter', sans-serif;
+      font-size: 11px;
+      padding: 4px 8px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      background: #f8fafc;
+      color: #0f172a;
+      outline: none;
+    }
+
+    .student-input:focus {
+      border-color: #2563eb;
+      background: #ffffff;
+      box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.25);
+    }
+
+    .btn-solution {
+      background: linear-gradient(135deg, #1e40af 0%, #2563eb 100%);
+      color: #ffffff;
+      border: 1px solid #1e3a8a;
+      border-radius: 6px;
+      padding: 4px 10px;
+      font-size: 10.5px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      transition: all 0.2s;
+    }
+
+    .btn-solution:hover {
+      background: linear-gradient(135deg, #ea580c 0%, #f97316 100%);
+      border-color: #c2410c;
+      color: #ffffff;
+    }
+
+    .solution-box {
+      display: none;
+      margin-top: 6px;
+      background: linear-gradient(135deg, #eff6ff 0%, #f8fafc 100%);
+      border: 1px solid #93c5fd;
+      border-left: 4px solid #ea580c;
+      border-radius: 7px;
+      padding: 7px 9px;
+      font-size: 11px;
+      line-height: 1.4;
+      color: #0f172a;
+    }
+
+    .solution-box.open {
+      display: block;
+      animation: fadeIn 0.25s ease;
+    }
+
+    .solution-meta {
+      margin-top: 4px;
+      padding-top: 4px;
+      border-top: 1px solid #cbd5e1;
+      font-size: 10px;
+      color: #334155;
+      display: flex;
+      justify-content: space-between;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    /* Table of Contents Grid */
+    .toc-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 7px;
+    }
+
+    .toc-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 8px 11px;
+      cursor: pointer;
+      transition: all 0.2s;
+      text-align: left;
+    }
+
+    .toc-item:hover {
+      border-color: #2563eb;
+      background: #eff6ff;
+      transform: translateX(3px);
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
+    }
+
+    .toc-num {
+      width: 26px;
+      height: 26px;
+      border-radius: 7px;
+      background: #1e3a8a;
+      color: #ffffff;
+      font-family: 'Montserrat', sans-serif;
+      font-weight: 700;
+      font-size: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .toc-item:hover .toc-num {
+      background: #ea580c;
+      color: #ffffff;
+    }
+
+    .toc-text {
+      flex: 1;
+    }
+
+    .toc-title {
+      font-weight: 700;
+      font-size: 12px;
+      color: #0f172a;
+      line-height: 1.25;
+    }
+
+    .toc-sub {
+      font-size: 10.5px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .toc-page {
+      font-size: 11px;
+      font-weight: 700;
+      color: #1e40af;
+      background: #dbeafe;
+      padding: 2px 7px;
+      border-radius: 5px;
+    }
+
+    /* Bottom Dark Navy Navigation Bar */
+    #bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 52px;
+      background: linear-gradient(90deg, #0f172a 0%, #1e293b 100%);
+      border-top: 2px solid #2563eb;
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 18px;
+      z-index: 1000;
+      box-shadow: 0 -4px 20px rgba(15, 23, 42, 0.25);
+      gap: 10px;
+    }
+
+    .nav-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .nav-brand {
+      font-family: 'Montserrat', sans-serif;
+      font-weight: 800;
+      font-size: 12.5px;
+      color: #ffffff;
+      white-space: nowrap;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .nav-divider {
+      width: 1.5px;
+      height: 18px;
+      background: rgba(255, 255, 255, 0.25);
+    }
+
+    .nav-current-topic {
+      font-size: 12px;
+      font-weight: 600;
+      color: #cbd5e1;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .nav-center {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .nav-btn {
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      color: #ffffff;
+      height: 34px;
+      padding: 0 12px;
+      border-radius: 8px;
+      font-family: 'Inter', sans-serif;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: all 0.2s;
+      white-space: nowrap;
+    }
+
+    .nav-btn:hover:not(:disabled) {
+      background: #2563eb;
+      border-color: #60a5fa;
+      color: #ffffff;
+    }
+
+    .nav-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .nav-btn.icon-only {
+      width: 34px;
+      padding: 0;
+    }
+
+    .page-counter {
+      font-family: 'Montserrat', sans-serif;
+      font-weight: 800;
+      font-size: 12.5px;
+      letter-spacing: 0.04em;
+      min-width: 78px;
+      text-align: center;
+      color: #ffffff;
+      background: rgba(37, 99, 235, 0.35);
+      border: 1px solid #60a5fa;
+      padding: 5px 10px;
+      border-radius: 8px;
+    }
+
+    .nav-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex: 1;
+      justify-content: flex-end;
+    }
+
+    /* Quick TOC Drawer Modal */
+    #toc-modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      backdrop-filter: blur(5px);
+      z-index: 2000;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    #toc-modal.open {
+      display: flex;
+      animation: fadeIn 0.2s ease;
+    }
+
+    .modal-card {
+      background: #f8fafc;
+      width: min(94vw, 860px);
+      max-height: 84vh;
+      border-radius: 16px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 25px 60px rgba(15, 23, 42, 0.35);
+      border: 2px solid #2563eb;
+    }
+
+    .modal-header {
+      background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%);
+      color: #ffffff;
+      padding: 14px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 2px solid #f59e0b;
+    }
+
+    .modal-body {
+      padding: 16px 20px;
+      overflow-y: auto;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+      gap: 9px;
+    }
+
+    /* Toast notification */
+    #toast {
+      position: fixed;
+      top: 18px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-20px);
+      background: #0f172a;
+      color: #ffffff;
+      border: 2px solid #f59e0b;
+      padding: 8px 18px;
+      border-radius: 99px;
+      font-size: 12px;
+      font-weight: 700;
+      z-index: 3000;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.3s ease;
+      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.28);
+    }
+
+    /* Editorial Top Header */
+    .editorial-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      border-bottom: 1.5px solid #DCEBD9;
+      padding-bottom: 8px;
+      flex-wrap: wrap;
+    }
+
+    .badge-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .badge-section {
+      background: linear-gradient(135deg, #16A34A 0%, #EAB308 100%);
+      color: #FFFFFF;
+      text-shadow: 0 1px 2px rgba(20, 83, 45, 0.35);
+      font-family: 'Montserrat', sans-serif;
+      font-weight: 800;
+      font-size: 11px;
+      letter-spacing: 0.05em;
+      padding: 4px 11px;
+      border-radius: 6px;
+      text-transform: uppercase;
+      white-space: nowrap;
+      box-shadow: 0 2px 6px rgba(22, 163, 74, 0.25);
+    }
+
+    .meta-subject {
+      font-size: 12px;
+      font-weight: 700;
+      color: #15803D;
+    }
+
+    .page-num-pill {
+      font-size: 11px;
+      font-weight: 700;
+      color: #14532D;
+      background: #FEF9C3;
+      border: 1px solid #FDE047;
+      padding: 2px 9px;
+      border-radius: 99px;
+    }
+
+    .topic-title {
+      font-size: clamp(16px, 1.55vw, 21px);
+      font-weight: 800;
+      color: #14532D;
+      line-height: 1.25;
+    }
+
+    .context-lead {
+      font-size: 12.5px;
+      line-height: 1.48;
+      color: #1E3A2A;
+      background: linear-gradient(90deg, #F0FDF4 0%, #FEFCE8 100%);
+      padding: 10px 12px;
+      border-radius: 10px;
+      border-left: 4px solid #16A34A;
+      border-top: 1px solid #DCFCE7;
+      border-right: 1px solid #FEF08A;
+      border-bottom: 1px solid #FEF08A;
+      box-shadow: 0 2px 8px rgba(21, 128, 61, 0.05);
+    }
+
+    /* Visual SVG Stage with Interactive Callout Pins */
+    .visual-stage {
+      position: relative;
+      background: linear-gradient(180deg, #ECFDF5 0%, #FEFCE8 100%);
+      border: 1.5px solid #BBF7D0;
+      border-radius: 12px;
+      padding: 8px;
+      min-height: 175px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      box-shadow: inset 0 1px 4px rgba(21, 128, 61, 0.06);
+    }
+
+    .visual-stage svg {
+      width: 100%;
+      height: 175px;
+      display: block;
+    }
+
+    .callout-pin {
+      position: absolute;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: rgba(255, 254, 245, 0.96);
+      backdrop-filter: blur(4px);
+      border: 1.5px solid #86EFAC;
+      padding: 3px 9px;
+      border-radius: 99px;
+      font-size: 10.5px;
+      font-weight: 700;
+      color: #14532D;
+      box-shadow: 0 3px 10px rgba(21, 128, 61, 0.14);
+      cursor: pointer;
+      transition: transform 0.2s, background 0.2s, color 0.2s;
+      z-index: 5;
+    }
+
+    .callout-pin:hover {
+      transform: scale(1.06);
+      background: #15803D;
+      border-color: #FACC15;
+      color: #FFFFFF;
+    }
+
+    .callout-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #EAB308;
+      border: 1.5px solid #FFFFFF;
+      box-shadow: 0 0 0 2px rgba(22, 163, 74, 0.35);
+      flex-shrink: 0;
+    }
+
+    /* Bottom 3 Infographic Cards (Pastel Mint, Lemon Yellow, Lime Cream) */
+    .info-cards-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-top: auto;
+    }
+
+    .info-card {
+      background: #FFFFFF;
+      border: 1px solid var(--border-soft);
+      border-radius: 11px;
+      padding: 9px 10px;
+      box-shadow: 0 3px 10px rgba(21, 128, 61, 0.05);
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .info-cards-grid .info-card:nth-child(1) {
+      background: #ECFDF5;
+      border-color: #A7F3D0;
+    }
+    .info-cards-grid .info-card:nth-child(2) {
+      background: #FEFCE8;
+      border-color: #FDE047;
+    }
+    .info-cards-grid .info-card:nth-child(3) {
+      background: #F7FEE7;
+      border-color: #BEF264;
+    }
+
+    .info-card-head {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-family: 'Montserrat', sans-serif;
+      font-size: 11px;
+      font-weight: 700;
+      color: #14532D;
+      border-bottom: 1px solid rgba(21, 128, 61, 0.14);
+      padding-bottom: 4px;
+    }
+
+    .info-icon {
+      width: 18px;
+      height: 18px;
+      border-radius: 5px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 10px;
+      color: #FFFFFF;
+      flex-shrink: 0;
+    }
+
+    .icon-blue { background: #15803D; }
+    .icon-coral { background: #EAB308; color: #14532D; }
+    .icon-teal { background: #65A30D; }
+
+    .info-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 10.8px;
+      line-height: 1.35;
+      color: #1C3B29;
+    }
+
+    .info-list li {
+      display: flex;
+      align-items: flex-start;
+      gap: 5px;
+    }
+
+    .num-pill {
+      background: #DCFCE7;
+      color: #15803D;
+      font-weight: 800;
+      font-size: 9.5px;
+      min-width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin-top: 1px;
+      flex-shrink: 0;
+    }
+
+    .num-pill.coral {
+      background: #FEF08A;
+      color: #854D0E;
+    }
+
+    /* Data Tables (Forest-Emerald Header + Golden Yellow Accent Border) */
+    .data-table-wrap {
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1.5px solid #86EFAC;
+      background: #FFFFFF;
+      box-shadow: 0 2px 8px rgba(21, 128, 61, 0.06);
+    }
+
+    .data-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 11px;
+    }
+
+    .data-table th {
+      background: #15803D;
+      color: #FFFFFF;
+      font-family: 'Montserrat', sans-serif;
+      font-weight: 700;
+      text-align: left;
+      padding: 6px 8px;
+      border-right: 1px solid rgba(255,255,255,0.2);
+      border-bottom: 2px solid #FACC15;
+    }
+
+    .data-table td {
+      padding: 5px 8px;
+      border-top: 1px solid #DCFCE7;
+      border-right: 1px solid #ECFDF5;
+      color: #143622;
+      line-height: 1.3;
+    }
+
+    .data-table tr:nth-child(even) td {
+      background: #F7FEE7;
+    }
+
+    .table-note {
+      font-size: 10.5px;
+      background: #FEF9C3;
+      color: #713F12;
+      padding: 5px 8px;
+      border-top: 1px solid #FDE047;
+      font-weight: 600;
+    }
+
+    /* Task Cards on Right Page */
+    .tasks-container {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .task-card {
+      background: #FFFFFF;
+      border: 1px solid #D1E7D2;
+      border-radius: 10px;
+      padding: 9px 11px;
+      box-shadow: 0 2px 6px rgba(21, 128, 61, 0.04);
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    .task-card:hover {
+      border-color: #22C55E;
+      box-shadow: 0 4px 12px rgba(22, 163, 74, 0.1);
+    }
+
+    .task-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-bottom: 4px;
+      flex-wrap: wrap;
+    }
+
+    .task-title-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .task-num {
+      background: #15803D;
+      color: #FFFFFF;
+      font-family: 'Montserrat', sans-serif;
+      font-weight: 700;
+      font-size: 10.5px;
+      padding: 2px 7px;
+      border-radius: 5px;
+    }
+
+    .task-name {
+      font-weight: 700;
+      font-size: 12px;
+      color: #14532D;
+    }
+
+    .task-tags {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .tag-work {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 4px;
+      background: #DCFCE7;
+      color: #15803D;
+    }
+
+    .tag-work.group {
+      background: #FEF9C3;
+      color: #854D0E;
+      border: 1px solid #FDE047;
+    }
+
+    .tag-pisa {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 4px;
+      background: #ECFCCB;
+      color: #3F6212;
+    }
+
+    .task-subtopic {
+      font-size: 10.5px;
+      color: var(--text-muted);
+      margin-bottom: 5px;
+      font-weight: 600;
+    }
+
+    .task-body {
+      font-size: 11.5px;
+      line-height: 1.42;
+      color: #143622;
+    }
+
+    .task-body p {
+      margin-bottom: 3px;
+    }
+
+    /* Interactive Check & Solution Area */
+    .task-actions {
+      margin-top: 6px;
+      padding-top: 6px;
+      border-top: 1px dashed #BBF7D0;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .student-input {
+      flex: 1;
+      min-width: 120px;
+      font-family: 'Inter', sans-serif;
+      font-size: 11px;
+      padding: 4px 8px;
+      border: 1px solid #BBF7D0;
+      border-radius: 6px;
+      background: #F9FDF5;
+      color: #14532D;
+      outline: none;
+    }
+
+    .student-input:focus {
+      border-color: #16A34A;
+      background: #FFFFFF;
+      box-shadow: 0 0 0 2px rgba(250, 204, 21, 0.35);
+    }
+
+    .btn-solution {
+      background: linear-gradient(135deg, #16A34A 0%, #15803D 100%);
+      color: #FFFFFF;
+      border: 1px solid #15803D;
+      border-radius: 6px;
+      padding: 4px 10px;
+      font-size: 10.5px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      transition: all 0.2s;
+    }
+
+    .btn-solution:hover {
+      background: linear-gradient(135deg, #FACC15 0%, #EAB308 100%);
+      border-color: #CA8A04;
+      color: #14532D;
+    }
+
+    .solution-box {
+      display: none;
+      margin-top: 6px;
+      background: linear-gradient(135deg, #FEFCE8 0%, #F0FDF4 100%);
+      border: 1px solid #FDE047;
+      border-left: 4px solid #16A34A;
+      border-radius: 7px;
+      padding: 7px 9px;
+      font-size: 11px;
+      line-height: 1.4;
+      color: #143622;
+    }
+
+    .solution-box.open {
+      display: block;
+      animation: fadeIn 0.25s ease;
+    }
+
+    .solution-meta {
+      margin-top: 4px;
+      padding-top: 4px;
+      border-top: 1px solid #DCFCE7;
+      font-size: 10px;
+      color: #1E462F;
+      display: flex;
+      justify-content: space-between;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    /* Table of Contents Grid */
+    .toc-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 7px;
+    }
+
+    .toc-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: #FFFFFF;
+      border: 1px solid #D1E7D2;
+      border-radius: 10px;
+      padding: 8px 11px;
+      cursor: pointer;
+      transition: all 0.2s;
+      text-align: left;
+    }
+
+    .toc-item:hover {
+      border-color: #EAB308;
+      background: #FEFCE8;
+      transform: translateX(3px);
+      box-shadow: 0 4px 12px rgba(21, 128, 61, 0.1);
+    }
+
+    .toc-num {
+      width: 26px;
+      height: 26px;
+      border-radius: 7px;
+      background: #15803D;
+      color: #FFFFFF;
+      font-family: 'Montserrat', sans-serif;
+      font-weight: 700;
+      font-size: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .toc-item:hover .toc-num {
+      background: #EAB308;
+      color: #14532D;
+    }
+
+    .toc-text {
+      flex: 1;
+    }
+
+    .toc-title {
+      font-weight: 700;
+      font-size: 12px;
+      color: #14532D;
+      line-height: 1.25;
+    }
+
+    .toc-sub {
+      font-size: 10.5px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .toc-page {
+      font-size: 11px;
+      font-weight: 700;
+      color: #15803D;
+      background: #DCFCE7;
+      padding: 2px 7px;
+      border-radius: 5px;
+    }
+
+    /* Bottom Light Frosted Green-Yellow Navigation Bar */
+    #bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 52px;
+      background: rgba(255, 253, 240, 0.95);
+      backdrop-filter: blur(10px);
+      border-top: 2px solid #FACC15;
+      color: #15803D;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 18px;
+      z-index: 1000;
+      box-shadow: 0 -4px 20px rgba(21, 128, 61, 0.12);
+      gap: 10px;
+    }
+
+    .nav-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .nav-brand {
+      font-family: 'Montserrat', sans-serif;
+      font-weight: 800;
+      font-size: 12.5px;
+      color: #14532D;
+      white-space: nowrap;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .nav-divider {
+      width: 1.5px;
+      height: 18px;
+      background: #BBF7D0;
+    }
+
+    .nav-current-topic {
+      font-size: 12px;
+      font-weight: 600;
+      color: #3F6212;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .nav-center {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .nav-btn {
+      background: #ECFDF5;
+      border: 1px solid #86EFAC;
+      color: #15803D;
+      height: 34px;
+      padding: 0 12px;
+      border-radius: 8px;
+      font-family: 'Inter', sans-serif;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: all 0.2s;
+      white-space: nowrap;
+    }
+
+    .nav-btn:hover:not(:disabled) {
+      background: #FACC15;
+      border-color: #EAB308;
+      color: #14532D;
+    }
+
+    .nav-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .nav-btn.icon-only {
+      width: 34px;
+      padding: 0;
+    }
+
+    .page-counter {
+      font-family: 'Montserrat', sans-serif;
+      font-weight: 800;
+      font-size: 12.5px;
+      letter-spacing: 0.04em;
+      min-width: 78px;
+      text-align: center;
+      color: #14532D;
+      background: #FEF9C3;
+      border: 1px solid #FACC15;
+      padding: 5px 10px;
+      border-radius: 8px;
+    }
+
+    .nav-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex: 1;
+      justify-content: flex-end;
+    }
+
+    /* Quick TOC Drawer Modal */
+    #toc-modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(20, 83, 45, 0.45);
+      backdrop-filter: blur(5px);
+      z-index: 2000;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    #toc-modal.open {
+      display: flex;
+      animation: fadeIn 0.2s ease;
+    }
+
+    .modal-card {
+      background: #FFFEF9;
+      width: min(94vw, 860px);
+      max-height: 84vh;
+      border-radius: 16px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 25px 60px rgba(20, 83, 45, 0.3);
+      border: 2px solid #FACC15;
+    }
+
+    .modal-header {
+      background: linear-gradient(135deg, #15803D 0%, #16A34A 100%);
+      color: #FFFFFF;
+      padding: 14px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 2px solid #FACC15;
+    }
+
+    .modal-body {
+      padding: 16px 20px;
+      overflow-y: auto;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+      gap: 9px;
+    }
+
+    /* Toast notification */
+    #toast {
+      position: fixed;
+      top: 18px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-20px);
+      background: #15803D;
+      color: #FFFFFF;
+      border: 2px solid #FACC15;
+      padding: 8px 18px;
+      border-radius: 99px;
+      font-size: 12px;
+      font-weight: 700;
+      z-index: 3000;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.3s ease;
+      box-shadow: 0 10px 25px rgba(20, 83, 45, 0.28);
+    }
+
+    #toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Mobile / Narrow Screen Single-Page Adaptive Mode */
+    @media (max-width: 900px) {
+      #stage {
+        padding: 10px 10px 60px 10px;
+        perspective: none;
+      }
+      .book-wrapper {
+        width: 100%;
+        height: calc(100vh - 72px);
+        transform: none !important;
+      }
+      .book-spine-shadow { display: none; }
+      .sheet {
+        display: none;
+      }
+      .mobile-active-page {
+        display: flex !important;
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        border-radius: 14px;
+        background: var(--paper-bg);
+        overflow: hidden;
+        flex-direction: column;
+        box-shadow: 0 12px 32px rgba(15, 23, 42, 0.2);
+      }
+      .info-cards-grid {
+        grid-template-columns: 1fr;
+      }
+      .nav-current-topic, .hide-mobile {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div id="toast"></div>
+
+  <!-- 3D Book Stage -->
+  <main id="stage">
+    <div id="book" class="book-wrapper is-closed">
+      <div class="book-spine-shadow"></div>
+      <!-- Sheets injected dynamically via JS -->
+    </div>
+  </main>
+
+  <!-- Quick Table of Contents Modal -->
+  <div id="toc-modal" onclick="if(event.target===this) toggleTocModal(false)">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <div style="font-size:11px; color:#fcd34d; font-weight:700; letter-spacing:0.05em;">МАЗМҰНЫ • ЖЫЛДАМ ӨТУ</div>
+          <h3 style="font-size:16px; margin-top:2px;">Математика • 6-сынып (PISA тапсырмалар жинағы)</h3>
+        </div>
+        <button class="nav-btn" onclick="toggleTocModal(false)">✕ Жабу</button>
+      </div>
+      <div class="modal-body" id="modal-toc-list"></div>
+    </div>
+  </div>
+
+  <!-- Bottom Dark Navy Navigation Bar -->
+  <footer id="bottom-nav">
+    <div class="nav-left">
+      <button class="nav-btn" onclick="goToSheet(0)" title="Кітап мұқабасы">
+        <span>📘</span>
+        <span class="nav-brand">Математика • 6-сынып</span>
+      </button>
+      <div class="nav-divider hide-mobile"></div>
+      <div class="nav-current-topic" id="nav-topic-label">Мұқаба • Функционалдық сауаттылық жинағы</div>
+    </div>
+
+    <div class="nav-center">
+      <button class="nav-btn" id="btn-prev" onclick="flipPrev()" title="Алдыңғы бет (←)">
+        <span>❮</span>
+        <span class="hide-mobile">Артқа</span>
+      </button>
+      <div class="page-counter" id="page-indicator">Мұқаба</div>
+      <button class="nav-btn" id="btn-next" onclick="flipNext()" title="Келесі бет (→)">
+        <span class="hide-mobile">Алға</span>
+        <span>❯</span>
+      </button>
+    </div>
+
+    <div class="nav-right">
+      <button class="nav-btn" onclick="toggleTocModal(true)" title="Мазмұны">
+        <span>☰</span>
+        <span class="hide-mobile">Мазмұны</span>
+      </button>
+      <button class="nav-btn icon-only" id="btn-sound" onclick="toggleSound()" title="Парақтау дыбысы">🔊</button>
+      <button class="nav-btn icon-only hide-mobile" onclick="toggleFullscreen()" title="Толық экран">⛶</button>
+      <button class="nav-btn" onclick="downloadStandaloneHTML()" style="background:linear-gradient(135deg, #ea580c 0%, #f97316 100%); border-color:#fdba74; color:#ffffff; text-shadow:0 1px 2px rgba(15,23,42,0.3);" title="Офлайн HTML файл ретінде сақтау">
+        <span>⬇</span>
+        <span class="hide-mobile">HTML жүктеу</span>
+      </button>
+    </div>
+  </footer>
+
+  <script>
+    // =========================================================================
+    // 1. COMPLETE DATA FROM 6_synyp_matematika_3D.pdf (ALL 12 TOPICS + KEYS)
+    // =========================================================================
+    const TOPICS_DATA = [
+      {
+        id: 1,
+        badge: "ТАҚЫРЫП №01",
+        title: "«Ұлы Дала» этноауылын жобалау және киіз үй сәулеті",
+        meta: "Математика • 6-сынып (11–12 жас)",
+        workType: "Жеке және топтық жұмыс",
+        context: "Туризмді дамыту және ұлттық мұраны насихаттау мақсатында қала маңындағы жазықта «Ұлы Дала» этноауылын салу жоспарланды. 6-сынып оқушылары «Жас сәулетшілер» жобасы аясында этноауылдың бас жоспарын (масштаб 1 : 2000), киіз үйлердің өлшемдерін және құрылыс материалдарының шығынын есептеуге қатысты.",
+        coveredTopics: [
+          "Екі санның қатынасы мен пайыздық қатынасы",
+          "Пропорция және оның негізгі қасиеті",
+          "Тура және кері пропорционалдық, масштаб",
+          "Шеңбер ұзындығы (C = πd) мен дөңгелек ауданы (S = πR²)"
+        ],
+        keyFacts: [
+          "Масштаб 1 : 2000 (1 см = 2000 см = 20 м)",
+          "Барлығы 25 киіз үй: 15 қонақ үйі, 10 көрме үйі",
+          "«Ақ Орда» диаметрі d = 12 м; кіші үй d₂ = 6 м (π ≈ 3,14)"
+        ],
+        pisaFocus: [
+          "2–5 деңгейлі PISA функционалдық есептері",
+          "Сызықтық және квадраттық тәуелділікті дәлелдеу",
+          "1–2, 4-тапсырма: Жеке | 3, 5-тапсырма: Топтық"
+        ],
+        pins: [
+          { x: "23%", y: "26%", label: "Масштаб 1 : 2000" },
+          { x: "66%", y: "22%", label: "Ақ Орда: d = 12 м" },
+          { x: "72%", y: "74%", label: "Кіші киіз үй: d₂ = 6 м" }
+        ],
+        svg: `
+          <svg viewBox="0 0 420 180" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="sky1" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#D7EAFB"/>
+                <stop offset="100%" stop-color="#F2F8EE"/>
+              </linearGradient>
+              <linearGradient id="hill1" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#98C98E"/>
+                <stop offset="100%" stop-color="#6FA868"/>
+              </linearGradient>
+            </defs>
+            <rect width="420" height="180" fill="url(#sky1)" rx="8"/>
+            <path d="M0,115 Q110,75 220,105 T420,95 L420,180 L0,180 Z" fill="url(#hill1)"/>
+            <path d="M40,165 Q160,135 280,145 T400,155" stroke="#E5C89B" stroke-width="10" fill="none" stroke-linecap="round"/>
+            <!-- Scale Grid Indicator -->
+            <g transform="translate(22,22)">
+              <rect x="0" y="0" width="92" height="44" rx="6" fill="#FFFFFF" stroke="#1B3B5C" stroke-width="1.2"/>
+              <line x1="10" y1="28" x2="82" y2="28" stroke="#D95D39" stroke-width="2.5"/>
+              <line x1="10" y1="23" x2="10" y2="33" stroke="#1B3B5C" stroke-width="1.5"/>
+              <line x1="46" y1="23" x2="46" y2="33" stroke="#1B3B5C" stroke-width="1.5"/>
+              <line x1="82" y1="23" x2="82" y2="33" stroke="#1B3B5C" stroke-width="1.5"/>
+              <text x="10" y="16" font-size="9" font-weight="700" fill="#0F2942">0      20м     40м</text>
+            </g>
+            <!-- Main Yurt (Ak Orda) -->
+            <g transform="translate(235,62)">
+              <ellipse cx="45" cy="64" rx="46" ry="12" fill="rgba(15,41,66,0.18)"/>
+              <path d="M5,62 L5,36 Q45,4 85,36 L85,62 Z" fill="#FFFDF9" stroke="#1B3B5C" stroke-width="1.8"/>
+              <path d="M32,14 Q45,6 58,14" stroke="#D95D39" stroke-width="2.5" fill="none"/>
+              <path d="M5,38 Q45,46 85,38" stroke="#D95D39" stroke-width="3" fill="none"/>
+              <rect x="37" y="42" width="16" height="20" rx="2" fill="#B5653B" stroke="#0F2942" stroke-width="1.2"/>
+              <line x1="5" y1="68" x2="85" y2="68" stroke="#D95D39" stroke-width="1.5" stroke-dasharray="3,2"/>
+              <text x="45" y="79" text-anchor="middle" font-size="9.5" font-weight="700" fill="#0F2942">d = 12 м (R = 6 м)</text>
+            </g>
+            <!-- Small Yurt -->
+            <g transform="translate(135,88)">
+              <ellipse cx="26" cy="40" rx="27" ry="7" fill="rgba(15,41,66,0.16)"/>
+              <path d="M3,38 L3,22 Q26,3 49,22 L49,38 Z" fill="#FFFFFF" stroke="#1B3B5C" stroke-width="1.5"/>
+              <path d="M3,24 Q26,29 49,24" stroke="#23649E" stroke-width="2" fill="none"/>
+              <rect x="21" y="26" width="10" height="12" rx="1.5" fill="#B5653B"/>
+              <text x="26" y="51" text-anchor="middle" font-size="8.5" font-weight="700" fill="#0F2942">d₂ = 6 м</text>
+            </g>
+          </svg>
+        `,
+        tasks: [
+          {
+            num: 1,
+            title: "Этноауыл нысандарының үлесі мен қатынасы",
+            work: "Жеке жұмыс",
+            pisa: "2-деңгей",
+            subtopic: "Екі санның қатынасы мен пайыздық қатынасы",
+            text: "Этноауылда барлығы 25 киіз үй тігіледі: оның 15-і қонақтарға арналған, ал қалған 10-ы ұлттық қолөнер көрмесіне арналған.<br>1) Көрме киіз үйлері санының қонақтарға арналған киіз үйлер санына қатынасын жазып, оны барынша қысқартыңыз.<br>2) Көрме киіз үйлері барлық киіз үйлердің неше пайызын (%) құрайтынын пайыздық қатынас арқылы есептеп табыңыз.",
+            solution: "1) Көрме киіз үйлерінің қонақ киіз үйлерге қатынасы: <b>10 : 15 = 2 : 3</b>.<br>2) Пайыздық қатынас: <b>(10 / 25) · 100% = 0,4 · 100% = 40%</b>.",
+            criteria: "Екі санның қатынасын қысқартады және пайыздық қатынасты табады.",
+            points: "2 балл"
+          },
+          {
+            num: 2,
+            title: "Бас жоспар бойынша қашықтықты анықтау",
+            work: "Жеке жұмыс",
+            pisa: "3-деңгей",
+            subtopic: "Масштаб, пропорция және оның негізгі қасиеті",
+            text: "Этноауылдың 1 : 2000 масштабымен сызылған бас жоспарында Орталық қақпадан «Ақ Орда» киіз үйіне дейінгі кесіндінің ұзындығы 6,5 см.<br>1) Масштаб анықтамасын қолданып, жер бетіндегі нақты қашықтықты (x см) табу үшін пропорция құрыңыз.<br>2) Пропорцияның негізгі қасиетін пайдаланып, нақты қашықтықты табыңыз және жауабын МЕТРМЕН өрнектеңіз. Егер нақты жердегі атшабар алаңының ұзындығы 180 м болса, ол осы картада неше сантиметр кесіндімен бейнеленеді?",
+            solution: "1) Пропорция: <b>1 : 2000 = 6,5 : x</b>.<br>2) Негізгі қасиет бойынша: 1 · x = 2000 · 6,5 ⇒ x = 13 000 см = <b>130 метр</b>.<br>Атшабар алаңы (180 м = 18 000 см): y : 18 000 = 1 : 2000 ⇒ y = 18 000 : 2000 = <b>9 см</b>.",
+            criteria: "Масштаб бойынша пропорция құрады және өлшем бірліктерін түрлендіреді.",
+            points: "2 балл"
+          },
+          {
+            num: 3,
+            title: "Шеберлер бригадасының жұмыс кестесі",
+            work: "Топтық жұмыс",
+            pisa: "3-деңгей",
+            subtopic: "Тура және кері пропорционалдық",
+            text: "1) 4 шебер 6 күн ішінде киіз үйге арналған 12 оюлы сырмақ тігеді. Жұмыс уақыты мен тігілген сырмақтар саны қандай тәуелділікте болады (тура ма, әлде кері ме)? Дәл осы 4 шебер 15 күнде неше сырмақ тігетінін пропорция құрып табыңыз.<br>2) Этноауыл қоршауын 9 жұмысшы 12 күнде салып бітіреді. Егер жұмыс өнімділігі бірдей 6 жұмысшы ғана жұмыс істесе, қоршау неше күнде салынып бітеді? Жұмысшылар саны мен жұмыс уақыты арасындағы тәуелділік түрін көрсетіп, есептеңіз.",
+            solution: "1) Жұмыс уақыты мен сырмақ саны — <b>ТУРА пропорционал</b> тәуелділік.<br>6 : 12 = 15 : n ⇒ 6n = 180 ⇒ <b>n = 30 сырмақ</b>.<br>2) Жұмысшылар саны мен уақыт — <b>КЕРІ пропорционал</b> тәуелділік.<br>9 · 12 = 6 · t ⇒ 6t = 108 ⇒ <b>t = 18 күн</b>.",
+            criteria: "Тура және кері пропорционал шамаларды ажыратып, белгісіз мүшені табады.",
+            points: "3 балл"
+          },
+          {
+            num: 4,
+            title: "«Ақ Орда» киіз үйінің өлшемдері",
+            work: "Жеке жұмыс",
+            pisa: "3-деңгей",
+            subtopic: "Шеңбер ұзындығы мен дөңгелек ауданы",
+            text: "Мәнмәтін бойынша басты «Ақ Орда» киіз үйінің табаны диаметрі d = 12 м болатын дөңгелек пішінде жасалған (π ≈ 3,14).<br>1) Киіз үйдің сыртқы керегесін айналдыра орайтын сәндік басқұр бауының ұзындығын (шеңбер ұзындығы C = πd) есептеп табыңыз.<br>2) Киіз үйдің еденіне төселетін кілемнің жалпы ауданын (дөңгелек ауданы S = πR²) табыңыз.",
+            solution: "1) Шеңбер ұзындығы: C = πd = 3,14 · 12 = <b>37,68 метр</b>.<br>2) Радиусы R = d : 2 = 12 : 2 = 6 м.<br>Дөңгелек ауданы: S = πR² = 3,14 · 6² = 3,14 · 36 = <b>113,04 м²</b>.",
+            criteria: "Шеңбер ұзындығы мен дөңгелек ауданы формулаларын дұрыс қолданады.",
+            points: "2 балл"
+          },
+          {
+            num: 5,
+            title: "Киіз үйлерді безендіру және тиімді шешім қабылдау",
+            work: "Топтық жұмыс",
+            pisa: "5-деңгей",
+            subtopic: "Шеңбер ұзындығы, дөңгелек ауданы, қатынас және пайыздық қатынас",
+            text: "Этноауылда «Ақ Орда» (диаметрі 12 м) киіз үйінен бөлек, диаметрі d₂ = 6 м болатын кіші қонақ киіз үйлері де тігіледі (π ≈ 3,14).<br>1) Кіші киіз үйдің еден ауданын (S₂) табыңыз. «Ақ Орданың» еден ауданы кіші киіз үйдің еден ауданынан неше есе үлкен (S₁ : S₂ қатынасын табыңыз) және кіші киіз үйдің ауданы үлкен киіз үй ауданының неше пайызын (%) құрайды?<br>2) Дизайнер: «Кіші киіз үйдің диаметрі үлкен киіз үйдің диаметрінен 2 есе кіші болғандықтан, оның керегесін орайтын шеңбер бауы да 2 есе қысқа, ал еден ауданы да 2 есе кіші болады» деді. Дизайнердің екі тұжырымының қайсысы дұрыс, қайсысы қате? Есептеулермен дәлелдеңіз.",
+            solution: "1) Кіші киіз үй радиусы R₂ = 6 : 2 = 3 м. Ауданы S₂ = 3,14 · 3² = <b>28,26 м²</b>.<br>Қатынасы: S₁ : S₂ = 113,04 : 28,26 = <b>4 : 1 (4 есе үлкен)</b>. Пайыздық қатынас: (28,26 / 113,04) · 100% = <b>25%</b>.<br>2) Дизайнердің 1-тұжырымы <b>ДҰРЫС</b> (C₂ = 3,14 · 6 = 18,84 м, яғни 37,68 : 18,84 = 2 есе қысқа). Ал 2-тұжырымы <b>ҚАТЕ</b>, себебі еден ауданы 2 есе емес, <b>4 есе кіші</b> болады.",
+            criteria: "Сызықтық және квадраттық тәуелділіктерді салыстырып, тұжырымды дәлелдейді.",
+            points: "3 балл"
+          }
+        ]
+      },
+      {
+        id: 2,
+        badge: "ТАҚЫРЫП №02",
+        title: "«Эко-Күмбез» ботаникалық оранжереясы және су үнемдеу жүйесі",
+        meta: "Математика • 6-сынып (11–12 жас)",
+        workType: "Жеке және топтық жұмыс",
+        context: "Қала маңындағы экопаркте жыл бойы жылу сүйгіш өсімдіктерді өсіруге арналған «Эко-Күмбез» ботаникалық оранжереясы салынды. 6-сынып оқушылары «Жасыл технологиялар» жобасы аясында оранжереяның геометриялық пішіндерін, суару жүйесінің жұмысын және өсімдіктерге қажетті ресурстарды есептеуге кірісті.",
+        coveredTopics: [
+          "Пропорция құру және белгісіз мүшені табу",
+          "Тура және кері пропорционал тәуелділік",
+          "Санның проценті және проценті бойынша санды табу",
+          "Дөңгелек ауданы (S = πR²) мен сфера ұғымы"
+        ],
+        keyFacts: [
+          "Дөңгелек гүлзар радиусы R = 10 м (d = 20 м, π ≈ 3,14)",
+          "Тыңайтқыш нормасы: 15 л суға 60 г; Барлығы 400 өсімдік (35% бұта)",
+          "Жаңбыр суы резервуары: 1800 л = 75%; Газон: 60% (2500 тг/м²)"
+        ],
+        pisaFocus: [
+          "Пропорционалдық емес өсімді (R → 2R ⇒ S → 4S) талдау",
+          "Ресурстар мен бюджетті оңтайландыру",
+          "1, 3, 4-тапсырма: Жеке | 2, 5-тапсырма: Топтық"
+        ],
+        pins: [
+          { x: "50%", y: "20%", label: "Сфералық күмбез (d = 20 м)" },
+          { x: "24%", y: "66%", label: "Суару: 15 л : 60 г" },
+          { x: "75%", y: "68%", label: "Гүлзар радиусы R = 10 м" }
+        ],
+        svg: `
+          <svg viewBox="0 0 420 180" xmlns="http://www.w3.org/2000/svg">
+            <rect width="420" height="180" fill="#EBF7F2" rx="8"/>
+            <ellipse cx="210" cy="144" rx="145" ry="22" fill="#82C09A" stroke="#1D7874" stroke-width="1.5"/>
+            <ellipse cx="210" cy="144" rx="115" ry="15" fill="#A8DFB9"/>
+            <!-- Geodesic Sphere Dome -->
+            <path d="M95,144 A115,112 0 0,1 325,144" fill="rgba(167, 219, 245, 0.45)" stroke="#1B3B5C" stroke-width="2"/>
+            <path d="M125,144 A85,112 0 0,1 295,144" fill="none" stroke="#1B3B5C" stroke-width="1" stroke-dasharray="4,3"/>
+            <path d="M165,144 A45,112 0 0,1 255,144" fill="none" stroke="#1B3B5C" stroke-width="1"/>
+            <path d="M110,104 Q210,118 310,104" fill="none" stroke="#1B3B5C" stroke-width="1"/>
+            <path d="M138,68 Q210,80 282,68" fill="none" stroke="#1B3B5C" stroke-width="1"/>
+            <!-- Radius Arrow -->
+            <line x1="210" y1="144" x2="325" y2="144" stroke="#D95D39" stroke-width="2.5"/>
+            <circle cx="210" cy="144" r="3.5" fill="#D95D39"/>
+            <text x="268" y="138" text-anchor="middle" font-size="10" font-weight="800" fill="#0F2942">R = 10 м</text>
+            <!-- Tree inside -->
+            <rect x="206" y="112" width="8" height="30" fill="#7C5236"/>
+            <circle cx="210" cy="100" r="22" fill="#3B8E58"/>
+            <circle cx="195" cy="108" r="14" fill="#4CA66B"/>
+            <circle cx="225" cy="108" r="14" fill="#4CA66B"/>
+          </svg>
+        `,
+        tasks: [
+          {
+            num: 1,
+            title: "Тыңайтқыш ерітіндісін дайындау",
+            work: "Жеке жұмыс",
+            pisa: "2-деңгей",
+            subtopic: "Пропорция құру және белгісіз мүшені табу",
+            text: "Оранжереядағы өсімдіктерді қоректендіру үшін 15 литр суға 60 грамм минералды тыңайтқыш қосу нормасы белгіленген.<br>1) Егер бағбан 42 литр суға дәл осы нормамен тыңайтқыш ерітіндісін дайындағысы келсе, қажетті тыңайтқыш мөлшерін (x грамм) табу үшін пропорция құрыңыз.<br>2) Пропорцияның негізгі қасиетін қолданып x-ті табыңыз және 150 грамм тыңайтқышты толық еріту үшін қанша литр су қажет екенін есептеңіз.",
+            solution: "1) Пропорция: <b>15 : 60 = 42 : x</b> (немесе 15/60 = 42/x).<br>2) 15x = 60 · 42 ⇒ 15x = 2520 ⇒ <b>x = 168 г тыңайтқыш</b>.<br>150 г тыңайтқышқа: 15 : 60 = y : 150 ⇒ 60y = 2250 ⇒ <b>y = 37,5 л су</b>.",
+            criteria: "Пропорция құрады және оның белгісіз мүшесін табады.",
+            points: "2 балл"
+          },
+          {
+            num: 2,
+            title: "Суару сорғыларының жұмыс уақыты",
+            work: "Топтық жұмыс",
+            pisa: "3-деңгей",
+            subtopic: "Тура және кері пропорционал тәуелділік",
+            text: "1) Сорғы бірқалыпты жұмыс істегенде, 3 минутта 90 литр су айдайды. Судың көлемі мен жұмыс уақыты арасындағы тәуелділік қандай тәуелділікке жатады (тура ма, әлде кері ме)? Сорғы 14 минутта неше литр су айдайтынын табыңыз.<br>2) Оранжереядағы резервуардағы суды 6 бірдей сорғымен айдаса, ол 40 минутта босайды. Егер дәл сондай 8 сорғыны қатар қоссақ, резервуардағы су неше минутта босайды? Бұл шамалар арасындағы тәуелділік түрін (тура немесе кері пропорционал) көрсетіп, есептеңіз.",
+            solution: "1) Су көлемі мен уақыт — <b>ТУРА пропорционал</b> тәуелділік.<br>3 : 90 = 14 : k ⇒ 3k = 1260 ⇒ <b>k = 420 литр</b>.<br>2) Сорғылар саны мен уақыт — <b>КЕРІ пропорционал</b> тәуелділік.<br>6 · 40 = 8 · t ⇒ 8t = 240 ⇒ <b>t = 30 минут</b>.",
+            criteria: "Тура және кері пропорционал тәуелділікті ажыратып, есептейді.",
+            points: "2 балл"
+          },
+          {
+            num: 3,
+            title: "Өсімдіктер саны және жаңбыр суының қоры",
+            work: "Жеке жұмыс",
+            pisa: "2-деңгей",
+            subtopic: "Санның проценті және проценті бойынша санды табу",
+            text: "«Эко-Күмбез» оранжереясында барлығы 400 түп өсімдік отырғызылған. Оның 35%-ы сәндік бұталар, ал қалғаны шөптесін өсімдіктер.<br>1) Сәндік бұталардың санын табыңыз (санның процентін табу).<br>2) Жаңбыр суын жинайтын резервуарға 1800 литр су құйылды, бұл резервуардың жалпы сыйымдылығының 75%-ын құрайды. Резервуардың толық сыйымдылығы (литрмен) қанша екенін табыңыз (проценті бойынша санды табу).",
+            solution: "1) Санның процентін табу: 400 · 0,35 = <b>140 түп сәндік бұта</b>.<br>2) Проценті бойынша санды табу: 1800 : 0,75 = <b>2400 литр</b> (немесе 1800 : 75 · 100 = 2400 л).",
+            criteria: "Санның процентін және проценті бойынша санды дұрыс табады.",
+            points: "2 балл"
+          },
+          {
+            num: 4,
+            title: "Дөңгелек гүлзардың ауданы және сфералық күмбез",
+            work: "Жеке жұмыс",
+            pisa: "3-деңгей",
+            subtopic: "Дөңгелек ауданы және сфера ұғымы",
+            text: "Мәнмәтіндегі гүлзардың радиусы R = 10 м болатын дөңгелек пішінде жасалған (π ≈ 3,14).<br>1) Дөңгелек гүлзардың ауданын (S = πR²) есептеп табыңыз.<br>2) Күмбез конструкциясының пішіні неге СФЕРА (шар беті) ұғымымен байланыстырылады? Сфераның центрі, радиусы және диаметрі ұғымдарын түсіндіріп, гүлзар шеңберінің диаметрі мен сфераның экваторлық шеңберінің диаметрін салыстырыңыз.",
+            solution: "1) Дөңгелек ауданы: S = πR² = 3,14 · 10² = 3,14 · 100 = <b>314 м²</b>.<br>2) <b>Сфера</b> — кеңістіктік геометриялық фигура (барлық нүктелері центрден бірдей R қашықтықта жататын бет). Диаметрі d = 2R = <b>20 м</b> (гүлзар диаметрімен тең).",
+            criteria: "Дөңгелек ауданы формуласын қолданады және сфера ұғымын түсіндіреді.",
+            points: "3 балл"
+          },
+          {
+            num: 5,
+            title: "Гүлзарды көгалдандыру және бюджетті оңтайландыру",
+            work: "Топтық жұмыс",
+            pisa: "5-деңгей",
+            subtopic: "Дөңгелек ауданы, процент және пропорция",
+            text: "Оқушылар 4-тапсырмада табылған дөңгелек гүлзардың (R = 10 м, π ≈ 3,14) 60%-ын көгалдандыру газонымен көмкеруді, ал қалған бөлігіне өсімдік отырғызуды жоспарлады. 1 м² газон төсеу құны 2 500 теңге тұрады.<br>1) Газон төселетін ауданды (м²) және оған кететін шығынды есептеп табыңыз.<br>2) Топ мүшелерінің бірі: «Егер гүлзардың радиусын 2 есе арттырсақ (20 м-ге дейін), онда оның ауданы да 2 есе ғана артады» деп болжады. Осы тұжырым дұрыс па? Есептеу арқылы тексеріп, нақты неше есе артатынын дәлелдеңіз.",
+            solution: "1) Газон ауданы: 314 м² · 0,60 = <b>188,4 м²</b>. Шығыны: 188,4 · 2500 = <b>471 000 теңге</b>.<br>2) Оқушының болжамы <b>ҚАТЕ</b>. R = 20 м болғанда: S₂ = 3,14 · 20² = 3,14 · 400 = 1256 м².<br>Салыстыру: 1256 : 314 = <b>4 есе артады</b> (радиусты 2 есе арттырғанда аудан 2² = 4 есе өседі).",
+            criteria: "Кешенді есептеулер жүргізіп, пропорционалдық емес өсімді дәлелдейді.",
+            points: "3 балл"
+          }
+        ]
+      },
+      {
+        id: 3,
+        badge: "ТАҚЫРЫП №03",
+        title: "«Каспий теңізі мен Қарақия ойпаты» географиялық-экологиялық мониторингі",
+        meta: "Математика • 6-сынып (11–12 жас)",
+        workType: "Жеке және топтық жұмыс",
+        context: "Маңғыстау өңірі — табиғи биіктік айырмашылықтары өте айқын байқалатын бірегей аймақ. Мұнда Қазақстанның ең терең құрлықтық ойпаты — Қарақия ойпаты (-132 м) да, биік үстірттер мен тау жоталары да орналасқан. 6-сынып оқушылары «Жас зерттеушілер» клубы аясында биіктіктер мен температураны тік координаталық түзуде (0 м — теңіз деңгейі) зерттеді.",
+        coveredTopics: [
+          "Оң және теріс сандар, координаталық түзу",
+          "Қарама-қарсы, бүтін және рационал сандар",
+          "Санның модулі (|a|) және рационал сандарды салыстыру",
+          "Рационал сандарды қосу, азайту, көбейту және бөлу"
+        ],
+        keyFacts: [
+          "Қарақия ойпаты (-132 м), Каспий жағалауы (-28 м)",
+          "Санақ басы 0 м (Балтық теңізінің деңгейі)",
+          "Ақтау (+15,5 м), Бозжыра (+240 м), Бесшоқы (+556 м)"
+        ],
+        pisaFocus: [
+          "Биіктіктер мен тереңдіктерді модуль арқылы салыстыру",
+          "Тәуліктік температура ауытқуы және қаржылық теңгерім",
+          "1, 2, 4-тапсырма: Жеке | 3, 5-тапсырма: Топтық"
+        ],
+        pins: [
+          { x: "24%", y: "18%", label: "Бесшоқы: +556 м" },
+          { x: "45%", y: "36%", label: "Бозжыра: +240 м" },
+          { x: "68%", y: "58%", label: "0 м • Теңіз деңгейі" },
+          { x: "78%", y: "82%", label: "Қарақия: -132 м" }
+        ],
+        svg: `
+          <svg viewBox="0 0 420 180" xmlns="http://www.w3.org/2000/svg">
+            <rect width="420" height="180" fill="#EBF4FC" rx="8"/>
+            <!-- Sea Level Line -->
+            <line x1="55" y1="98" x2="405" y2="98" stroke="#0077B6" stroke-width="1.8" stroke-dasharray="5,3"/>
+            <rect x="235" y="98" width="170" height="52" fill="rgba(0, 119, 182, 0.25)"/>
+            <!-- Relief Profile -->
+            <path d="M55,98 L95,24 L135,58 L175,52 L205,86 L235,115 L315,118 L345,162 L385,162 L405,125 L405,180 L55,180 Z" fill="#D4A373" stroke="#7F5539" stroke-width="1.5"/>
+            <!-- Vertical Coordinate Axis -->
+            <line x1="42" y1="14" x2="42" y2="170" stroke="#0F2942" stroke-width="2"/>
+            <polygon points="42,10 38,18 46,18" fill="#0F2942"/>
+            <circle cx="42" cy="98" r="4" fill="#D95D39"/>
+            <text x="34" y="101" text-anchor="end" font-size="10" font-weight="800" fill="#0F2942">0 м</text>
+            <text x="34" y="28" text-anchor="end" font-size="9" font-weight="700" fill="#1D7874">+556</text>
+            <text x="34" y="56" text-anchor="end" font-size="9" font-weight="700" fill="#1D7874">+240</text>
+            <text x="34" y="118" text-anchor="end" font-size="9" font-weight="700" fill="#D95D39">-28</text>
+            <text x="34" y="164" text-anchor="end" font-size="9" font-weight="700" fill="#D95D39">-132</text>
+            <!-- Submarine -->
+            <ellipse cx="275" cy="128" rx="14" ry="7" fill="#FFB703" stroke="#0F2942" stroke-width="1.2"/>
+          </svg>
+        `,
+        tasks: [
+          {
+            num: 1,
+            title: "Биіктік белгілерін жіктеу және координаталық түзуде кескіндеу",
+            work: "Жеке жұмыс",
+            pisa: "2-деңгей",
+            subtopic: "Оң және теріс сандар, бүтін/рационал сандар, қарама-қарсы сандар",
+            text: "Зерттеу журналындағы келесі сандарды қарастырыңыз: -132; -28; +15,5; 0; +240; -15,5; +556; -45,2.<br>1) Осы сандардың ішінен: а) бүтін теріс сандарды; ә) бөлшек рационал сандарды; б) өзара қарама-қарсы сандар жұбын теріп жазыңыз.<br>2) Санақ басы O(0) нүктесі теңіз деңгейін білдіретін тік (вертикаль) координаталық түзу сызып, Қарақия ойпаты (-132), Каспий жағалауы (-28) және Бозжыра (+240) нүктелерінің орналасу ретін төменнен жоғары қарай көрсетіңіз.",
+            solution: "1) а) Бүтін теріс сандар: <b>-132; -28</b>;<br>ә) Бөлшек рационал сандар: <b>+15,5; -15,5; -45,2</b>;<br>б) Қарама-қарсы сандар жұбы: <b>+15,5 және -15,5</b>.<br>2) Төменнен жоғары қарай реті: <b>Қарақия (-132) → Каспий (-28) → Санақ басы (0) → Бозжыра (+240)</b>.",
+            criteria: "Бүтін, бөлшек және қарама-қарсы сандарды ажыратады, координаталық түзуде реттейді.",
+            points: "2 балл"
+          },
+          {
+            num: 2,
+            title: "Теңіз деңгейінен ауытқуды бағалау және салыстыру",
+            work: "Жеке жұмыс",
+            pisa: "3-деңгей",
+            subtopic: "Санның модулі және рационал сандарды салыстыру",
+            text: "Экологтар екі суасты датчигі мен екі құрлық бекетінің биіктік көрсеткіштерін салыстырды: A(-42,8 м), B(-42,35 м), C(+38,4 м) және D(-55 м).<br>1) A(-42,8) және B(-42,35) нүктелерінің қайсысы теңіз деңгейіне жақынырақ орналасқан? Теңсіздік белгісін (< немесе >) қолданып салыстырыңыз.<br>2) D(-55 м) суасты бекеті мен C(+38,4 м) құрлық бекетінің теңіз деңгейінен (0 м) қашықтықтарын МОДУЛЬ ұғымы арқылы өрнектеп, қайсысы 0 м белгісінен алысырақ жатқанын дәлелдеңіз.",
+            solution: "1) <b>-42,8 < -42,35</b>. Себебі теріс сандардың ішінде модулі кіші сан үлкен болады (|-42,35| = 42,35 < |-42,8| = 42,8), демек <b>B(-42,35 м)</b> нүктесі теңіз деңгейіне жақынырақ.<br>2) |-55| = 55 м; |+38,4| = 38,4 м. 55 м > 38,4 м болғандықтан, <b>D(-55 м) суасты бекеті</b> 0 м белгісінен алысырақ орналасқан.",
+            criteria: "Модуль ұғымын қолданып теріс және оң сандарды салыстырады.",
+            points: "2 балл"
+          },
+          {
+            num: 3,
+            title: "Тікұшақ пен сүңгуір аппараттың арақашықтығы",
+            work: "Топтық жұмыс",
+            pisa: "3-деңгей",
+            subtopic: "Рационал сандарды қосу және азайту",
+            text: "Каспий теңізі үстінде теңіз деңгейінен +145,6 м биіктікте тікұшақ қалықтап тұр, ал дәл оның астында теңіз деңгейінен -64,4 м тереңдікте зерттеуші батискаф (суасты аппараты) жұмыс істеуде.<br>1) Рационал сандарды азайту ережесін қолданып, тікұшақ пен батискафтың арасындағы тік қашықтықты (метрмен) есептеп табыңыз.<br>2) Егер батискаф алдымен 18,5 м төмен түсіп, содан кейін 27,9 м жоғары көтерілсе, оның жаңа орны теңіз деңгейінен қандай белгіде болады?",
+            solution: "1) Арақашықтық: +145,6 - (-64,4) = 145,6 + 64,4 = <b>210 метр</b>.<br>2) Жаңа тереңдік: -64,4 + (-18,5) + 27,9 = -82,9 + 27,9 = <b>-55 метр</b> (теңіз деңгейінен 55 м төмен).",
+            criteria: "Рационал сандарды қосу және азайту амалдарын дұрыс орындайды.",
+            points: "2 балл"
+          },
+          {
+            num: 4,
+            title: "Қысқы түнгі температураның өзгерісі",
+            work: "Жеке жұмыс",
+            pisa: "4-деңгей",
+            subtopic: "Рационал сандарды көбейту және бөлу",
+            text: "Қарақия ойпатында желтоқсан айындағы кешкі сағат 20:00-де ауа температурасы +2,4 °C болды. Түнгі суық желдің әсерінен ауа температурасы әр сағат сайын орта есеппен -1,6 °C-қа өзгеріп отырды.<br>1) 5 сағат өткен соң (түнгі сағат 01:00-де) температура қанша градусқа өзгерді және термометр неше градусты көрсетті?<br>2) Таңертең сағат 06:00-де ауа температурасы -9,2 °C-қа жетті. Сағат 01:00-ден 06:00-ге дейінгі 5 сағат ішінде температура әр сағат сайын орта есеппен неше градусқа өзгергенін рационал сандарды бөлу арқылы анықтаңыз.",
+            solution: "1) 5 сағаттағы өзгеріс: 5 · (-1,6) = <b>-8 °C</b>. Сағат 01:00-дегі температура: +2,4 + (-8) = <b>-5,6 °C</b>.<br>2) 01:00-ден 06:00-ге дейінгі жалпы өзгеріс: -9,2 - (-5,6) = -9,2 + 5,6 = -3,6 °C.<br>1 сағаттағы орташа өзгеріс: (-3,6) : 5 = <b>-0,72 °C</b> (сағат сайын 0,72 °C-қа төмендеген).",
+            criteria: "Рационал сандарды көбейту мен бөлуді тізбектей қолданады.",
+            points: "3 балл"
+          },
+          {
+            num: 5,
+            title: "Экспедиция бюджеті және қаржылық теңгерім",
+            work: "Топтық жұмыс",
+            pisa: "5-деңгей",
+            subtopic: "Рационал сандарға қолданылатын барлық амалдар",
+            text: "«Жас зерттеушілер» клубының ортақ шотында экспедиция басында +45 000 теңге болды. 3 күн бойы жабдықтарды жалға алуға күніне 12 500 теңгеден жұмсалды, ал жанармай шығыны барлығы -14 200 теңгені құрады. Сонымен қатар, экологиялық қордан бөлінген демеушілік көмек (+4 300 теңге) клуб шотына түсті.<br>1) Барлық кірістер (+) мен шығыстарды (-) ескере отырып, экспедиция соңында клуб шотындағы қалдық соманы (оң немесе теріс сан түрінде) есептеп табыңыз.<br>2) Егер қалдық теріс сан (қарыз) болса, оны клубтың 4 жетекшісі тең бөліп жабуға келісті. Әр жетекші ортақ шотқа қанша теңгеден қосуы керек? Жауабыңызды есептеулермен дәлелдеңіз.",
+            solution: "1) 3 күндік жалға алу: 3 · (-12 500) = -37 500 тг.<br>Қорытынды қалдық: +45 000 + (-37 500) + (-14 200) + 4 300 = 49 300 - 51 700 = <b>-2 400 теңге</b> (теріс сан — 2 400 тг қарыз).<br>2) Қарызды 4 жетекшіге тең бөлу: (-2400) : 4 = -600 теңге. Жауабы: Әр жетекші ортақ шотқа <b>600 теңгеден (+600 тг)</b> қосуы керек.",
+            criteria: "Барлық 4 амалды кешенді қолданып, қаржылық нәтижені интерпретациялайды.",
+            points: "3 балл"
+          }
+        ]
+      },
+      {
+        id: 4,
+        badge: "ТАҚЫРЫП №04",
+        title: "«Хан Тәңірі» метеорологиялық экспедициясы және энергия теңгерімі",
+        meta: "Математика • 6-сынып (11–12 жас)",
+        workType: "Жеке және топтық жұмыс",
+        context: "Жас географтар мен экологтар тобы Орталық Тянь-Шаньдағы Хан Тәңірі шыңының биік таулы белдеуіне 5 күндік ғылыми экспедицияға аттанды. Зерттеушілер ауа температурасының тәуліктік өзгерісін, күн батареяларының қуат теңгерімін және жүк тасымалын алгебралық өрнектер мен теңдеулер арқылы есептеді.",
+        coveredTopics: [
+          "Рационал сандарды қосу/азайтудың ауыстырымдылық және терімділік қасиеттері",
+          "Жақшаны ашу және ұқсас қосылғыштарды біріктіру",
+          "Алгебралық өрнектің коэффициенті",
+          "Сызықтық теңдеуді түрлендіру арқылы шешу"
+        ],
+        keyFacts: [
+          "Бастапқы температура: +7,5 °C; 5 күндік өзгерістер қосындысы: -1,5 °C",
+          "Қуат өрнегі: W = 4(2,5x - 3) - 3(4x - 5) + 1,5x",
+          "Газ баллонындағы бастапқы қор: 16 л (4 күнде 12,7 л жұмсалды)"
+        ],
+        pisaFocus: [
+          "Тиімді топтау стратегиясын қолдану",
+          "Айнымалының жойылып кету құбылысын дәлелдеу",
+          "1, 2, 4-тапсырма: Жеке | 3, 5-тапсырма: Топтық"
+        ],
+        pins: [
+          { x: "30%", y: "24%", label: "Хан Тәңірі: +7,5°C → +6°C" },
+          { x: "68%", y: "52%", label: "W = -0,5x + 3 (коэфф. -0,5)" },
+          { x: "26%", y: "74%", label: "Отын қоры: 16 л (қалдық 3,3 л)" }
+        ],
+        svg: `
+          <svg viewBox="0 0 420 180" xmlns="http://www.w3.org/2000/svg">
+            <rect width="420" height="180" fill="#E6F1FC" rx="8"/>
+            <!-- Snow Peaks -->
+            <polygon points="30,155 130,28 230,155" fill="#B9D2E8"/>
+            <polygon points="130,28 96,72 118,68 130,82 145,66 164,72" fill="#FFFFFF"/>
+            <polygon points="175,155 285,42 395,155" fill="#9BBAD6"/>
+            <polygon points="285,42 252,78 272,74 285,88 302,72 318,78" fill="#FFFFFF"/>
+            <!-- Camp Tent & Solar Panel -->
+            <polygon points="75,155 105,118 135,155" fill="#D95D39" stroke="#0F2942" stroke-width="1.5"/>
+            <g transform="translate(225,118)">
+              <rect x="0" y="0" width="56" height="30" rx="3" fill="#1B3B5C" stroke="#D4AF37" stroke-width="1.5" transform="skewX(-12)"/>
+              <line x1="18" y1="0" x2="12" y2="30" stroke="#6495ED" stroke-width="1"/>
+              <line x1="38" y1="0" x2="32" y2="30" stroke="#6495ED" stroke-width="1"/>
+              <line x1="-2" y1="15" x2="50" y2="15" stroke="#6495ED" stroke-width="1"/>
+            </g>
+            <!-- Formula Banner -->
+            <rect x="195" y="16" width="205" height="30" rx="7" fill="#FFFFFF" stroke="#1B3B5C" stroke-width="1.2"/>
+            <text x="297" y="35" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0F2942">W = 4(2,5x - 3) - 3(4x - 5) + 1,5x</text>
+          </svg>
+        `,
+        tasks: [
+          {
+            num: 1,
+            title: "Таудағы ауа температурасының қорытынды өзгерісі",
+            work: "Жеке жұмыс",
+            pisa: "2-деңгей",
+            subtopic: "Рационал сандарды қосу және азайту қасиеттері",
+            text: "Метеорологтар 5 күн бойы таңғы сағат 06:00-дегі ауа температурасының алдыңғы күнмен салыстырғандағы өзгерісін (°C) тіркеді: 1-күні -4,8 °C, 2-күні +3,2 °C, 3-күні -5,2 °C, 4-күні +6,8 °C және 5-күні -1,5 °C.<br>1) Барлық 5 күндегі температура өзгерістерінің қосындысын өрнек түрінде жазып, қосудың ауыстырымдылық және терімділік қасиеттерін қолданып ең тиімді тәсілмен есептеңіз.<br>2) Егер 1-күннің басында температура +7,5 °C болса, 5-күннің соңында термометр неше градусты көрсетеді?",
+            solution: "1) Тиімді топтау: (-4,8 + (-5,2)) + (3,2 + 6,8) + (-1,5) = -10 + 10 - 1,5 = <b>-1,5 °C</b>.<br>2) 5-күннің соңындағы температура: +7,5 + (-1,5) = <b>+6 °C</b>.",
+            criteria: "Рационал сандарды қосу қасиеттерін тиімді қолданып есептейді.",
+            points: "2 балл"
+          },
+          {
+            num: 2,
+            title: "Күн батареяларының қуат өрнегін ықшамдау",
+            work: "Жеке жұмыс",
+            pisa: "3-деңгей",
+            subtopic: "Жақшаны ашу, ұқсас қосылғыштарды біріктіру және коэффициент",
+            text: "Лагерьдегі электр станциясының тәуліктік қуат қоры (W) мына алгебралық өрнекпен есептеледі (мұндағы x — күн сәулесінің қарқындылық көрсеткіші):<br><b>W = 4(2,5x - 3) - 3(4x - 5) + 1,5x</b><br>1) Жақшаларды ашып, ұқсас қосылғыштарды біріктіру арқылы өрнекті барынша ықшамдаңыз.<br>2) Ықшамдалған өрнектегі айнымалының (x) алдында тұрған КОЭФФИЦИЕНТТІ атаңыз және x = 4 болғандағы станцияның қуат қорын табыңыз.",
+            solution: "1) Жақшаларды ашу: W = 10x - 12 - 12x + 15 + 1,5x.<br>Ұқсас қосылғыштарды біріктіру: (10x - 12x + 1,5x) + (-12 + 15) = <b>-0,5x + 3</b>.<br>2) Коэффициент: <b>-0,5</b>. x = 4 болғандағы мәні: -0,5 · 4 + 3 = -2 + 3 = <b>1 Вт·сағ</b>.",
+            criteria: "Жақшаны ашады, ұқсас қосылғыштарды біріктіреді және коэффициентті анықтайды.",
+            points: "2 балл"
+          },
+          {
+            num: 3,
+            title: "Азық-түлік қоры мен рюкзак салмағын теңестіру",
+            work: "Топтық жұмыс",
+            pisa: "3-деңгей",
+            subtopic: "Жақшаны ашу және теңдеуді түрлендіру арқылы шешу",
+            text: "Экспедицияның екі тобы тауға көтерілер алдында жүктерін бөлісті. 1-топтың әрқайсысы a кг болатын 3 негізгі контейнері және одан 2 кг жеңіл 2 қосымша сөмкесі бар. Ал 2-топтың әрқайсысы a кг болатын 6 контейнері болды, бірақ олар жолда 14 кг жабдықты аралық бекетке қалдырып кетті. Екі топтың көтерген қорытынды жүк салмағы тең болып шықты:<br>1) Екі топтың жүк салмағын теңестіру арқылы жақшасы бар теңдеу құрыңыз.<br>2) Жақшаны ашып, ұқсас қосылғыштарды біріктіру және теңдеуді түрлендіру арқылы бір негізгі контейнердің салмағын (a) табыңыз.",
+            solution: "1) Теңдеу: <b>3a + 2(a - 2) = 6a - 14</b>.<br>2) Шешуі: 3a + 2a - 4 = 6a - 14 ⇒ 5a - 4 = 6a - 14 ⇒ 5a - 6a = -14 + 4 ⇒ -a = -10 ⇒ <b>a = 10 кг</b>.<br>Жауабы: Бір негізгі контейнердің салмағы 10 кг.",
+            criteria: "Жақшасы бар сызықтық теңдеу құрып, түрлендіру арқылы шешеді.",
+            points: "3 балл"
+          },
+          {
+            num: 4,
+            title: "Зерттеушілердің есептеу қатесін талдау",
+            work: "Жеке жұмыс",
+            pisa: "4-деңгей",
+            subtopic: "Жақшаны ашу ережесі және коэффициент",
+            text: "Экспедиция мүшесі Арман <b>-2(3y - 4,5) - (5 - 6y)</b> өрнегін ықшамдап, нәтижесінде «өрнектің мәні y айнымалысына тәуелсіз болады және 4-ке тең» деп қорытынды жасады.<br>1) Арманның тұжырымы дұрыс па? Жақшаларды ашып, ұқсас қосылғыштарды біріктіру арқылы қадамдап тексеріңіз.<br>2) Ықшамдау барысында y айнымалысы бар ұқсас қосылғыштардың коэффициенттері неге жойылып кеткенін рационал сандарды қосу қасиетіне сүйеніп түсіндіріңіз.",
+            solution: "1) Арманның тұжырымы <b>ДҰРЫС</b>. Тексеру: -2(3y - 4,5) - (5 - 6y) = -6y + 9 - 5 + 6y = (-6y + 6y) + (9 - 5) = 0 + 4 = <b>4</b>.<br>2) Түсіндірме: Ұқсас қосылғыштардың коэффициенттері -6 және +6 қарама-қарсы рационал сандар болғандықтан, олардың қосындысы 0-ге тең болады (-6 + 6 = 0), сондықтан айнымалы жойылып кетеді.",
+            criteria: "Таңбалар ережесін сақтап жақшаны ашады және коэффициенттер қасиетін түсіндіреді.",
+            points: "2 балл"
+          },
+          {
+            num: 5,
+            title: "Отын қоры және қайту бағытын жоспарлау",
+            work: "Топтық жұмыс",
+            pisa: "5-деңгей",
+            subtopic: "Теңдеуді түрлендіру арқылы шешу",
+            text: "Лагерьдегі газ баллондарында тамақ пісіруге арналған отын қоры бар. Бірінші екі күнде күніне n литрден отын жұмсалды. Үшінші күні ауа райы суытып кеткендіктен, жұмсалған отын мөлшері алдыңғы күнгіден 1,5 есе артты. Төртінші күні отынды үнемдеу мақсатында (n - 0,8) литр ғана жұмсалды. Осы 4 күн ішінде барлығы 12,7 литр газ жұмсалғаны белгілі.<br>1) Барлық 4 күнде жұмсалған газ мөлшері бойынша теңдеу құрыңыз.<br>2) Жақшаны ашып, ұқсас қосылғыштарды біріктіру және теңдеуді түрлендіру арқылы n-нің мәнін табыңыз.<br>3) Егер бастапқыда баллонда 16 литр газ болса, 5-күні лагерьден қайтар алдында таңғы ас дайындауға (оған 2,5 литр қажет) қалған газ жете ме? Есептеп дәлелдеңіз.",
+            solution: "1) Теңдеу: <b>n + n + 1,5n + (n - 0,8) = 12,7</b>.<br>2) Шешуі: 4,5n - 0,8 = 12,7 ⇒ 4,5n = 13,5 ⇒ <b>n = 3 литр</b>.<br>3) Қалған газ: 16 - 12,7 = 3,3 литр. Таңғы асқа 2,5 литр қажет болғандықтан (3,3 > 2,5), қалған газ <b>толық ЖЕТЕДІ</b> (артығымен 0,8 л қалады).",
+            criteria: "Көпқадамды теңдеу құрып шешеді және нәтиже бойынша тәжірибелік қорытынды жасайды.",
+            points: "3 балл"
+          }
+        ]
+      },
+      {
+        id: 5,
+        badge: "ТАҚЫРЫП №05",
+        title: "«Қайырымдылық жәрмеңкесі» және шағын наубайхананың табыс теңгерімі",
+        meta: "Математика • 6-сынып (11–12 жас)",
+        workType: "Жеке және топтық жұмыс",
+        context: "Күзгі демалыс алдында 6-сынып оқушылары «Мейірімді жүрек» қайырымдылық жәрмеңкесіне қатысуға шешім қабылдады. «Аспаздар» және «Шеберлер» топтары тәтті бәліштер мен қолөнер бұйымдарын сату арқылы жануарлар панажайына қаражат жинап, кіріс-шығыс теңгерімін теңдеулер көмегімен есептеді.",
+        coveredTopics: [
+          "Санды теңдіктер мен олардың қасиеттері",
+          "Бір айнымалысы бар сызықтық теңдеулерді шешу",
+          "Мәндес теңдеулер анықтамасы",
+          "Мәтінді есептерді теңдеу құру арқылы шығару"
+        ],
+        keyFacts: [
+          "Бастапқы теңгерім: 45 + 30 = 50 + 25 = 75 дана өнім",
+          "1 самса бағасы = 1 кекс бағасы + 150 тг",
+          "Мектеп әкімшілігінің сыйақы қоры: 10 000 теңгемен шектелген"
+        ],
+        pisaFocus: [
+          "Санды теңдіктердің қосу және бөлу қасиеттері",
+          "Мәндес теңдеулер мен бюджеттік шектеуді бағалау",
+          "1, 2, 4-тапсырма: Жеке | 3, 5-тапсырма: Топтық"
+        ],
+        pins: [
+          { x: "26%", y: "34%", label: "Аспаздар: 45 кекс + 30 самса" },
+          { x: "72%", y: "34%", label: "Шеберлер: 50 білезік + 25 хат" },
+          { x: "50%", y: "74%", label: "Тепе-теңдік: 75 = 75" }
+        ],
+        svg: `
+          <svg viewBox="0 0 420 180" xmlns="http://www.w3.org/2000/svg">
+            <rect width="420" height="180" fill="#FFF7F2" rx="8"/>
+            <!-- Balance Scale Base -->
+            <polygon points="185,160 235,160 218,142 202,142" fill="#0F2942"/>
+            <rect x="206" y="54" width="8" height="90" fill="#1B3B5C"/>
+            <circle cx="210" cy="54" r="7" fill="#D95D39"/>
+            <!-- Balance Beam -->
+            <line x1="85" y1="62" x2="335" y2="62" stroke="#0F2942" stroke-width="4" stroke-linecap="round"/>
+            <!-- Left Pan -->
+            <line x1="105" y1="62" x2="80" y2="112" stroke="#52657A" stroke-width="1.5"/>
+            <line x1="105" y1="62" x2="130" y2="112" stroke="#52657A" stroke-width="1.5"/>
+            <rect x="65" y="112" width="80" height="10" rx="4" fill="#D95D39"/>
+            <rect x="73" y="88" width="64" height="22" rx="5" fill="#FFFFFF" stroke="#D95D39" stroke-width="1.5"/>
+            <text x="105" y="103" text-anchor="middle" font-size="10" font-weight="800" fill="#0F2942">45 + 30 = 75</text>
+            <!-- Right Pan -->
+            <line x1="315" y1="62" x2="290" y2="112" stroke="#52657A" stroke-width="1.5"/>
+            <line x1="315" y1="62" x2="340" y2="112" stroke="#52657A" stroke-width="1.5"/>
+            <rect x="275" y="112" width="80" height="10" rx="4" fill="#23649E"/>
+            <rect x="283" y="88" width="64" height="22" rx="5" fill="#FFFFFF" stroke="#23649E" stroke-width="1.5"/>
+            <text x="315" y="103" text-anchor="middle" font-size="10" font-weight="800" fill="#0F2942">50 + 25 = 75</text>
+          </svg>
+        `,
+        tasks: [
+          {
+            num: 1,
+            title: "Сөредегі тауарлар теңгерімі",
+            work: "Жеке жұмыс",
+            pisa: "2-деңгей",
+            subtopic: "Санды теңдіктер мен олардың қасиеттері",
+            text: "Жәрмеңке басында «Аспаздар» тобында 45 кекс пен 30 самса (барлығы 45 + 30 = 75 дана), ал «Шеберлер» тобында 50 білезік пен 25 ашықхат (барлығы 50 + 25 = 75 дана) болды. Бұл 45 + 30 = 50 + 25 тура санды теңдігін береді.<br>1) Егер екі топқа да демеушілер тарапынан қосымша 15 данадан сыйлық кәдесый әкелінсе, жаңа санды теңдікті жазыңыз. Бұл жерде санды теңдіктің қай қасиеті қолданылды?<br>2) Алғашқы 45 + 30 = 50 + 25 теңдігінің екі жағын да 3-ке бөлсек (әр топ өз тауарларын 3 сөреге тең бөліп қойса), шығатын санды теңдікті жазып, әр сөреде неше бұйымнан тұратынын анықтаңыз.",
+            solution: "1) <b>45 + 30 + 15 = 50 + 25 + 15</b> (немесе 90 = 90). Қасиеті: Тура санды теңдіктің екі жағына да бірдей санды қосқанда тура санды теңдік шығады.<br>2) <b>(45 + 30) : 3 = (50 + 25) : 3 ⇒ 25 = 25</b>. Жауабы: Әр сөреде <b>25 бұйымнан</b> тұрады (нөлден өзге бірдей санға бөлу қасиеті).",
+            criteria: "Санды теңдіктердің қосу және бөлу қасиеттерін өмірлік жағдаятта қолданады.",
+            points: "2 балл"
+          },
+          {
+            num: 2,
+            title: "Кекс пен самсаның бағасын анықтау",
+            work: "Жеке жұмыс",
+            pisa: "3-деңгей",
+            subtopic: "Мәтінді есептерді теңдеу арқылы шығару",
+            text: "Мәнмәтін бойынша бір самсаның бағасы бір кекстің бағасынан 150 теңгеге қымбат. Бірінші сағатта оқушылар 12 кекс және 8 самса сатып, кассаға барлығы 6 200 теңге түсірді. Бір кекстің бағасын x теңге деп алып:<br>1) Есептің шарты бойынша сызықтық теңдеу құрыңыз;<br>2) Теңдеуді шешіп, бір кекстің және бір самсаның бағасы қанша теңге екенін табыңыз.",
+            solution: "Кекс бағасы = x тг, самса бағасы = (x + 150) тг.<br>1) Теңдеу: <b>12x + 8(x + 150) = 6200</b>.<br>2) Шешуі: 12x + 8x + 1200 = 6200 ⇒ 20x = 5000 ⇒ x = 250 тг.<br>Самса бағасы: 250 + 150 = 400 тг. Жауабы: <b>Кекс 250 теңге, самса 400 теңге</b>.",
+            criteria: "Мәтін бойынша сызықтық теңдеу құрады және белгісіз шамаларды табады.",
+            points: "2 балл"
+          },
+          {
+            num: 3,
+            title: "Екі топтың қаржылық есебін салыстыру",
+            work: "Топтық жұмыс",
+            pisa: "4-деңгей",
+            subtopic: "Мәндес теңдеулер",
+            text: "Түстен кейін екі топтың жетекшілері сатылымнан түскен ортақ қаражатты теңестіру үшін сызықтық теңдеулер құрды (мұндағы y — бір қорап тәттінің науқандық бағасы, теңгемен):<br>• 1-топтың теңдеуі: <b>4(y + 100) = 2y + 1400</b><br>• 2-топтың теңдеуі: <b>2y + 200 = y + 700</b><br>1) Екі теңдеуді де шешіп, түбірлерін табыңыз. Бұл теңдеулер өзара МӘНДЕС теңдеулер болып табыла ма? Жауабыңызды негіздеңіз.<br>2) 1-топтың теңдеуінен 2-топтың теңдеуін алу үшін теңдеудің қандай қасиеттері (қандай амалдар) қолданылғанын қадамдап түсіндіріңіз.",
+            solution: "1) 1-теңдеу: 4y + 400 = 2y + 1400 ⇒ 2y = 1000 ⇒ <b>y = 500</b>.<br>2-теңдеу: 2y - y = 700 - 200 ⇒ <b>y = 500</b>. Иә, екі теңдеу <b>МӘНДЕС</b>, себебі екеуінің де түбірі бірдей (y = 500).<br>2) 1-теңдеудің екі жағын да 2-ге бөлу қасиеті қолданылды: [4(y + 100)] : 2 = (2y + 1400) : 2 ⇒ 2y + 200 = y + 700.",
+            criteria: "Мәндес теңдеулер анықтамасын және теңдеудің екі жағын бірдей санға бөлу қасиетін түсіндіреді.",
+            points: "3 балл"
+          },
+          {
+            num: 4,
+            title: "Түстен кейінгі науқан және тиімді есептеу",
+            work: "Жеке жұмыс",
+            pisa: "3-деңгей",
+            subtopic: "Сызықтық теңдеулерді шешу",
+            text: "Түстен кейін сатылмай қалған ашықхаттардың санын z деп белгілейік. Егер қалған ашықхаттар санын 3 есе арттырып, оған 14-ті қоссақ, онда бастапқыда сатылған 52 ашықхаттан 2 есе кем сан шығатыны белгілі болды.<br>1) Осы мәлімет бойынша сызықтық теңдеу құрыңыз.<br>2) Теңдеуді шешіп, сатылмай қалған неше ашықхат барын анықтаңыз. Егер әр ашықхат 200 теңгеден сатылған болса, барлық сатылған ашықхаттардан қанша теңге түсті?",
+            solution: "1) Теңдеу: <b>3z + 14 = 52 : 2</b> (немесе 3z + 14 = 26).<br>2) Шешуі: 3z = 26 - 14 ⇒ 3z = 12 ⇒ <b>z = 4</b> (сатылмай қалған 4 ашықхат бар).<br>Сатылған ашықхаттардан түскен табыс: 52 · 200 = <b>10 400 теңге</b>.",
+            criteria: "Мәтінді теңдеуге айналдырып, есептеу жүргізеді.",
+            points: "2 балл"
+          },
+          {
+            num: 5,
+            title: "Мектеп сыйақысы және қорытынды бюджет",
+            work: "Топтық жұмыс",
+            pisa: "5-деңгей",
+            subtopic: "Мәтінді есептерді теңдеу арқылы шығару және мәндес теңдеулер",
+            text: "Жәрмеңке аяқталғанда «Аспаздар» тобы 24 000 теңге, ал «Шеберлер» тобы 18 000 теңге жинады. Мектеп әкімшілігі екі топтың қаражатын теңестіру үшін «Аспаздар» тобының ақшасына n теңге, ал «Шеберлер» тобының ақшасына 3n теңге қосуды ұсынды.<br>1) Екі топтың қорытынды сомалары тең болуы үшін теңдеу құрып, n-нің мәнін табыңыз.<br>2) Оқушылардың бірі: «24000 + n = 18000 + 3n теңдеуі мен 2n = 6000 теңдеуі мәндес, себебі екеуінің де түбірі бірдей» деді. Оқушының бұл тұжырымы дұрыс па? Егер мектеп әкімшілігінің жалпы сыйақы қоры 10 000 теңгемен шектелген болса, олар осы ұсынысты орындай ала ма? Жауабыңызды есептеулермен дәлелдеңіз.",
+            solution: "1) Теңдеу: <b>24000 + n = 18000 + 3n</b> ⇒ 6000 = 2n ⇒ <b>n = 3 000 теңге</b>.<br>2) Оқушының тұжырымы <b>ДҰРЫС</b>: екі теңдеудің де түбірі n = 3000 болғандықтан, олар мәндес.<br>Сыйақы қорын тексеру: 1-топқа 3 000 тг, 2-топқа 3 · 3000 = 9 000 тг қосылады. Жалпы сыйақы: 3000 + 9000 = <b>12 000 теңге</b>. Бұл 10 000 теңгелік қордан асып кетеді (12 000 > 10 000), сондықтан әкімшілік бұл ұсынысты толық орындай <b>АЛМАЙДЫ</b>.",
+            criteria: "Мәндес теңдеулерді бағалап, бюджеттік шектеу шартына сәйкес қорытынды жасайды.",
+            points: "3 балл"
+          }
+        ]
+      },
+      {
+        id: 6,
+        badge: "ТАҚЫРЫП №06",
+        title: "«Алматы – Бурабай» отбасылық автосаяхаты және бюджетті жоспарлау",
+        meta: "Математика • 6-сынып (11–12 жас)",
+        workType: "Жеке және топтық жұмыс",
+        context: "Жазғы демалыста Әлібектің отбасы (2 ересек және 2 бала) жеңіл автокөлікпен Алматыдан Бурабай курортына (1470 км) саяхатқа шығуды жоспарлады. Олар Қарағанды мен Астана қалаларына аялдап, маршрут бөліктерін, жанармай шығынын және демалыс бюджетін сызықтық әрі модульдік теңдеулер арқылы есептеді.",
+        coveredTopics: [
+          "Бір айнымалысы бар сызықтық теңдеуді шешу",
+          "Модуль таңбасы ішінде айнымалысы бар теңдеулер (|x - a| = b)",
+          "Мәтінді есептерді теңдеу құру арқылы шешу"
+        ],
+        keyFacts: [
+          "Жалпы маршрут: 1470 км (Алматы → Қарағанды → Астана → Бурабай)",
+          "Жанармай: 8 л / 100 км; АИ-95 бағасы = 250 тг/л; Бак = 55 л",
+          "Камера: Астанадан 120 км (|x - 120| = 35); Температура: |t - 24| = a"
+        ],
+        pisaFocus: [
+          "Модульдік теңдеудің екі түбірін өмірлік жағдаятпен байланыстыру",
+          "Модульдің теріс мән қабылдамайтынын (|t - 24| ≥ 0) дәлелдеу",
+          "1, 2, 4-тапсырма: Жеке | 3, 5-тапсырма: Топтық"
+        ],
+        pins: [
+          { x: "18%", y: "66%", label: "Алматы → Қарағанды: 4x (960 км)" },
+          { x: "52%", y: "42%", label: "Қарағанды → Астана: x (240 км)" },
+          { x: "80%", y: "24%", label: "Астана → Бурабай: x+30 (270 км)" }
+        ],
+        svg: `
+          <svg viewBox="0 0 420 180" xmlns="http://www.w3.org/2000/svg">
+            <rect width="420" height="180" fill="#EDF6F9" rx="8"/>
+            <!-- Route Curve -->
+            <path d="M40,145 C110,145 140,95 215,90 C285,85 320,42 380,38" stroke="#1B3B5C" stroke-width="6" fill="none" stroke-linecap="round"/>
+            <path d="M40,145 C110,145 140,95 215,90 C285,85 320,42 380,38" stroke="#F4A261" stroke-width="2" stroke-dasharray="6,4" fill="none"/>
+            <!-- Cities -->
+            <circle cx="40" cy="145" r="7" fill="#D95D39" stroke="#FFFFFF" stroke-width="2"/>
+            <text x="40" y="166" text-anchor="middle" font-size="10" font-weight="800" fill="#0F2942">Алматы (0)</text>
+            <circle cx="175" cy="96" r="6" fill="#23649E" stroke="#FFFFFF" stroke-width="2"/>
+            <text x="175" y="116" text-anchor="middle" font-size="9.5" font-weight="700" fill="#0F2942">Қарағанды</text>
+            <circle cx="265" cy="80" r="6" fill="#23649E" stroke="#FFFFFF" stroke-width="2"/>
+            <text x="275" y="99" text-anchor="middle" font-size="9.5" font-weight="700" fill="#0F2942">Астана</text>
+            <circle cx="380" cy="38" r="7" fill="#1D7874" stroke="#FFFFFF" stroke-width="2"/>
+            <text x="368" y="25" text-anchor="middle" font-size="10" font-weight="800" fill="#0F2942">Бурабай (1470 км)</text>
+          </svg>
+        `,
+        tasks: [
+          {
+            num: 1,
+            title: "Маршрут бөліктерін анықтау",
+            work: "Жеке жұмыс",
+            pisa: "2-деңгей",
+            subtopic: "Мәтінді есепті сызықтық теңдеумен шешу",
+            text: "Алматыдан Бурабайға дейінгі жалпы жол 1470 км. Мәнмәтіндегі деректерді пайдаланып, Қарағанды мен Астана қалаларының арақашықтығын x км деп алыңыз (Алматы–Қарағанды 4 есе артық, ал Астана–Бурабай 30 км-ге артық).<br>1) Барлық маршрут бойынша теңдеу құрыңыз.<br>2) Әрбір қала аралығының нақты қашықтығын (Алматы–Қарағанды, Қарағанды–Астана, Астана–Бурабай) есептеп табыңыз.",
+            solution: "Қарағанды–Астана: x км; Алматы–Қарағанды: 4x км; Астана–Бурабай: (x + 30) км.<br>1) Теңдеу: <b>4x + x + (x + 30) = 1470</b> ⇒ 6x + 30 = 1470 ⇒ 6x = 1440 ⇒ x = 240 км.<br>2) Қарағанды–Астана: <b>240 км</b>; Алматы–Қарағанды: 4 · 240 = <b>960 км</b>; Астана–Бурабай: 240 + 30 = <b>270 км</b>.",
+            criteria: "Мәтін бойынша сызықтық теңдеу құрады және айнымалының мәнін табады.",
+            points: "2 балл"
+          },
+          {
+            num: 2,
+            title: "Ақылы тасжолдағы бақылау бекеті",
+            work: "Жеке жұмыс",
+            pisa: "3-деңгей",
+            subtopic: "Модуль таңбасы ішінде айнымалысы бар теңдеу",
+            text: "«Астана – Бурабай» ақылы автожолының бойында, Астанадан 120 км қашықтықта бейнебақылау камерасы орнатылған. Навигатор жүйесі автокөліктің Астанадан шыққаннан кейінгі x км белгісіндегі орны мен камера арасындағы қашықтықты |x - 120| өрнегімен есептейді. Егер автокөлік камерадан дәл 35 км қашықтықта болса, онда <b>|x - 120| = 35</b> теңдеуін шешіп, автокөлік Астанадан неше километр қашықтықта болуы мүмкін екенін анықтаңыз. Табылған екі мәннің өмірлік мағынасын (камераға дейін және камерадан кейін) түсіндіріңіз.",
+            solution: "Теңдеу: <b>|x - 120| = 35</b><br>1-жағдай: x - 120 = 35 ⇒ <b>x₁ = 155 км</b> (камерадан өтіп кеткен соң 35 км).<br>2-жағдай: x - 120 = -35 ⇒ <b>x₂ = 85 км</b> (камераға жетпей тұрып 35 км бұрын).",
+            criteria: "Модульдік теңдеудің екі түбірін тауып, өмірлік жағдаятпен байланыстырады.",
+            points: "2 балл"
+          },
+          {
+            num: 3,
+            title: "Саяхат бюджеті және отбасылық шығындар",
+            work: "Топтық жұмыс",
+            pisa: "4-деңгей",
+            subtopic: "Сызықтық теңдеуді шешу",
+            text: "Отбасы Бурабайдағы демалыс аймағында 3 күнге тоқтады. Бір тәулікке ересек адамға арналған қонақүй мен тамақтану құны балалар билетінен 4 000 теңгеге қымбат. Сонымен қатар, отбасы 3 күн ішінде барлық мүшелеріне ұлттық саябаққа кіру билеттері үшін жалпы 6 000 теңге төледі. Егер отбасы (2 ересек және 2 бала) 3 күндік демалысқа барлығы 150 000 теңге жұмсаған болса, бір баланың және бір ересек адамның бір тәуліктік демалыс құны қанша теңге тұрады? Теңдеу құру арқылы шешіңіз.",
+            solution: "1 баланың 1 күндік демалысы = y тг, 1 ересектің = (y + 4000) тг.<br>Теңдеу: 3 · 2y + 3 · 2(y + 4000) + 6000 = 150 000 ⇒ 12y + 30 000 = 150 000 ⇒ 12y = 120 000 ⇒ y = 10 000 тг.<br>Жауабы: <b>Балаға — 10 000 тг/күн, ересекке — 14 000 тг/күн</b>.",
+            criteria: "Бірнеше айнымалы шарттарды біріктіріп, теңдеу құрады және шешеді.",
+            points: "3 балл"
+          },
+          {
+            num: 4,
+            title: "Ауа температурасының ауытқуын бағалау",
+            work: "Жеке жұмыс",
+            pisa: "4-деңгей",
+            subtopic: "Модульдік теңдеуді талдау",
+            text: "Бурабай курортында маусым айындағы күндізгі қалыпты орташа ауа температурасы +24 °C. Ауа райы болжаушылары тәулік ішіндегі температураның (t) қалыпты мәннен ауытқуын |t - 24| = a теңдеуімен сипаттайды (мұндағы a — ауытқу шамасы).<br>• а) Егер a = 6 болса, сол күні ең жоғары және ең төменгі ауа температурасы қандай болуы мүмкін?<br>• ә) Әлібек: «Егер теңдеу |t - 24| = -3 түрінде берілсе, онда ауа температурасы +21 °C болады» деп тұжырымдады. Әлібектің пікірі дұрыс па? Математикалық тұрғыдан дәлелдеп, жауабыңызды негіздеңіз.",
+            solution: "а) |t - 24| = 6 ⇒ t - 24 = 6 (t₁ = +30 °C) және t - 24 = -6 (t₂ = +18 °C). Ең жоғары: <b>+30 °C</b>, ең төменгі: <b>+18 °C</b>.<br>ә) Әлібектің пікірі <b>ҚАТЕ</b>. Себебі кез келген санның модулі теріс сан бола алмайды (|t - 24| ≥ 0). Сондықтан |t - 24| = -3 теңдеуінің шешімі жоқ (бос жиын ∅).",
+            criteria: "Математикалық тұжырымның қателігін модуль анықтамасына сүйеніп дәлелдейді.",
+            points: "2 балл"
+          },
+          {
+            num: 5,
+            title: "Жанармай қоры және тиімді шешім қабылдау",
+            work: "Топтық жұмыс",
+            pisa: "5-деңгей",
+            subtopic: "Сызықтық теңдеулерді қолдану",
+            text: "Әкесінің автокөлігінің жанармай багының сыйымдылығы 55 литр. Алматыдан шығар кезде бак толық болды. Жолда әкесі жанармай құю бекетіне тек бір рет қана тоқтап, бакты қайта толтыруды жоспарлады.<br>1) Алматыдан Бурабайға (1470 км) жету үшін барлығы неше литр бензин қажет және оған қанша теңге жұмсалады?<br>2) Егер әкесі жанармай бекетіне бакта 11 литр бензин қалған кезде тоқтағысы келсе, ол Алматыдан шыққаннан кейін неше километр жүрген соң бекетке тоқтауы тиіс? Теңдеу құрып есептеңіз және бұл тоқтау қай қаланың маңына сәйкес келетінін 1-тапсырманың нәтижесімен салыстырып анықтаңыз.",
+            solution: "1) Жалпы бензин: (1470 : 100) · 8 = 14,7 · 8 = <b>117,6 литр</b>. Жалпы құны: 117,6 · 250 = <b>29 400 теңге</b>.<br>2) Жұмсалған бензин: 55 - 11 = 44 литр. (S : 100) · 8 = 44 ⇒ 0,08S = 44 ⇒ <b>S = 550 км</b>.<br>Салыстыру: Алматыдан Қарағандыға дейін 960 км болғандықтан, 550 км нүктесі Алматы мен Қарағанды аралығының орта тұсына (Балқаш қаласының маңына) сәйкес келеді.",
+            criteria: "Есептеу нәтижелерін алдыңғы тапсырма деректерімен салыстырып, қорытынды жасайды.",
+            points: "3 балл"
+          }
+        ]
+      },
+      {
+        id: 7,
+        badge: "ТАҚЫРЫП №07",
+        title: "«Ақылды жылыжай» және климаттық бақылау",
+        meta: "Математика • 6-сынып (11–12 жас)",
+        workType: "Жеке (1–3) және топтық (4–5) жұмыс",
+        context: "6-сынып оқушылары мектеп жанындағы «Ақылды жылыжай» ғылыми жобасына қатысуда. Автоматты датчиктер ауа температурасын (t, °C), топырақ ылғалдылығын (W, %) тәулік бойы өлшейді. Көрсеткіштер белгіленген сан аралықтарынан шығып кетсе, жүйе жылытқышты, желдеткішті немесе суару клапандарын қосады.",
+        coveredTopics: [
+          "Санды теңсіздіктер және олардың қасиеттері",
+          "Сан аралықтары, олардың бірігуі (∪) мен қиылысуы (∩)",
+          "Бір айнымалысы бар сызықтық теңсіздіктер және олардың жүйелері",
+          "Модульдік теңсіздіктер (|t - a| ≤ b)"
+        ],
+        keyFacts: [
+          "Суару жүйесі: 10 мин сайын 2,5 л + тазартуға 15 л",
+          "Тәуліктік су қоры: 150 литрден аспауы тиіс",
+          "Температура датчигінің өлшеу қателігі: ±0,5 °C"
+        ],
+        pisaFocus: [
+          "Аралықтардың қиылысуы мен бірігуін координаталық түзуде кескіндеу",
+          "Датчик қателігін ескеріп, қауіпсіз модульдік модель құру",
+          "PISA 2–5 деңгейлі инженерлік талдау"
+        ],
+        pins: [
+          { x: "22%", y: "28%", label: "Қызанақ: [22; 28] °C" },
+          { x: "52%", y: "28%", label: "Қияр: (24; 30) °C" },
+          { x: "80%", y: "28%", label: "Құлпынай: [18; 24] °C" }
+        ],
+        svg: `
+          <svg viewBox="0 0 420 180" xmlns="http://www.w3.org/2000/svg">
+            <rect width="420" height="180" fill="#EFF8F1" rx="8"/>
+            <!-- Greenhouse Frame -->
+            <path d="M25,65 L210,18 L395,65 L395,165 L25,165 Z" fill="rgba(255,255,255,0.75)" stroke="#1B3B5C" stroke-width="2"/>
+            <!-- 3 Crop Beds -->
+            <rect x="45" y="110" width="95" height="42" rx="6" fill="#FDE8E1" stroke="#D95D39" stroke-width="1.5"/>
+            <circle cx="75" cy="95" r="9" fill="#E63946"/>
+            <circle cx="105" cy="92" r="9" fill="#E63946"/>
+            <text x="92" y="135" text-anchor="middle" font-size="10" font-weight="800" fill="#0F2942">Қызанақ</text>
+
+            <rect x="162" y="110" width="95" height="42" rx="6" fill="#E2F4EA" stroke="#1D7874" stroke-width="1.5"/>
+            <rect x="188" y="82" width="10" height="24" rx="5" fill="#2A9D8F"/>
+            <rect x="214" y="85" width="10" height="22" rx="5" fill="#2A9D8F"/>
+            <text x="209" y="135" text-anchor="middle" font-size="10" font-weight="800" fill="#0F2942">Қияр</text>
+
+            <rect x="280" y="110" width="95" height="42" rx="6" fill="#FCE7F3" stroke="#9D174D" stroke-width="1.5"/>
+            <polygon points="315,102 307,88 323,88" fill="#E11D48"/>
+            <polygon points="342,102 334,88 350,88" fill="#E11D48"/>
+            <text x="327" y="135" text-anchor="middle" font-size="10" font-weight="800" fill="#0F2942">Құлпынай</text>
+          </svg>
+        `,
+        tableHTML: `
+          <div class="data-table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Дақыл түрі</th>
+                  <th>Күндізгі температура (t, °C)</th>
+                  <th>Топырақ ылғалдылығы (W, %)</th>
+                  <th>Рұқсат етілген ауытқу</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><b>Қызанақ</b></td>
+                  <td>22 ≤ t ≤ 28</td>
+                  <td>[60; 75]</td>
+                  <td>|t - 25| ≤ 3</td>
+                </tr>
+                <tr>
+                  <td><b>Қияр</b></td>
+                  <td>24 < t < 30</td>
+                  <td>(70; 85]</td>
+                  <td>|t - 27| < 3</td>
+                </tr>
+                <tr>
+                  <td><b>Құлпынай</b></td>
+                  <td>18 ≤ t ≤ 24</td>
+                  <td>[65; 80)</td>
+                  <td>|t - 21| ≤ 3</td>
+                </tr>
+              </tbody>
+            </table>
+            <div class="table-note">Ескерту: Суару жүйесі әр 10 минут сайын 2,5 л су жұмсайды. Тәуліктік су қоры 150 литрден аспауы тиіс.</div>
+          </div>
+        `,
+        tasks: [
+          {
+            num: 1,
+            title: "Күндізгі және түнгі температураны бағалау",
+            work: "Жеке жұмыс",
+            pisa: "2-деңгей",
+            subtopic: "Санды теңсіздіктер және олардың қасиеттері",
+            text: "Таңертең сағат 09:00-де жылыжайдағы ауа температурасы t₁ = 23 °C болды. Түске қарай күн шығып, температура 4 °C-қа көтерілді, ал кешке қарай түскі температурадан 6 °C-қа төмендеді.<br>1) Бастапқы t₁ температурасы үшін 22 ≤ t₁ ≤ 28 қос теңсіздігі орындалатынын тексеріңіз.<br>2) Санды теңсіздіктердің қасиеттерін қолданып, түскі (t₁ + 4) және кешкі (t₁ + 4 - 6) температуралардың қандай сан аралықтарында жататынын анықтаңыз. Кешке қызанақтар үшін қолайлы температура сақтала ма?",
+            solution: "1) <b>22 ≤ 23 ≤ 28</b> — ақиқат теңсіздік.<br>2) Түскі: 22 + 4 ≤ t₁ + 4 ≤ 28 + 4 ⇒ [26; 32]; нақты мәні: 23 + 4 = 27 °C.<br>Кешкі: 26 - 6 ≤ t₁ + 4 - 6 ≤ 32 - 6 ⇒ [20; 26]; нақты мәні: 27 - 6 = <b>21 °C</b>.<br>Жауабы: Нақты температура 21 °C < 22 °C болғандықтан, кешке қолайлы температура <b>сақталмайды</b>.",
+            criteria: "Санды теңсіздіктердің қосу/азайту қасиетін дұрыс қолданады және нақты жағдайға қорытынды жасайды.",
+            points: "2 балл"
+          },
+          {
+            num: 2,
+            title: "Ортақ микроклимат аймағын жобалау",
+            work: "Жеке жұмыс",
+            pisa: "3-деңгей",
+            subtopic: "Сан аралықтарының қиылысуы мен бірігуі",
+            text: "Мектеп оқушылары жылыжайдың бір бөлігіне қызанақ пен қиярды қатар отырғызуды ұйғарды. Ол үшін екі дақылға да бірдей қолайлы болатын ортақ микроклимат аймағын табу қажет.<br>1) Қызанақ пен қиярдың топырақ ылғалдылығы аралықтарын [60; 75] және (70; 85] координаталық түзуде кескіндеңіз.<br>2) Осы екі аралықтың қиылысуын ([60; 75] ∩ (70; 85]) және бірігуін ([60; 75] ∪ (70; 85]) табыңыз.<br>3) Екі дақылды бірге өсіру үшін топырақ ылғалдылығын неше пайыз деңгейінде ұстау керек? Жауабыңызды қиылысу аралығы арқылы негіздеңіз.",
+            solution: "1) Координаталық түзуде [60; 75] (тұйық нүктелер) және (70; 85] (70 ашық, 85 тұйық) кескінделеді.<br>2) Қиылысуы: <b>(70; 75]</b>. Бірігуі: <b>[60; 85]</b>.<br>3) Ылғалдылық 70%-дан жоғары, бірақ 75%-дан аспауы керек (<b>70 < W ≤ 75</b>).",
+            criteria: "Сан аралықтарын координаталық түзуде кескіндейді, қиылысуы мен бірігуін дұрыс табады.",
+            points: "3 балл"
+          },
+          {
+            num: 3,
+            title: "Тәуліктік суару режимін есептеу",
+            work: "Жеке жұмыс",
+            pisa: "3-деңгей",
+            subtopic: "Бір айнымалысы бар сызықтық теңсіздіктер",
+            text: "Жылыжайдағы автоматты тамшылатып суару жүйесі әрбір қосылған сайын 10 минут жұмыс істеп, 2,5 литр су жұмсайды. Сонымен қатар, жүйені іске қосқан кезде құбырларды тазарту үшін алдын ала 15 литр су шығындалады. Егер тәуліктік су қоры 150 литрден аспауы тиіс болса (<b>15 + 2,5x ≤ 150</b>), суару жүйесі бір тәулікте ең көп дегенде неше рет (x) іске қосыла алады? Теңсіздікті шешіп, ең үлкен бүтін мәнін анықтаңыз.",
+            solution: "15 + 2,5x ≤ 150 ⇒ 2,5x ≤ 135 ⇒ <b>x ≤ 54</b>.<br>Жауабы: Ең көп дегенде <b>54 рет</b> іске қосыла алады.",
+            criteria: "Мәтін бойынша сызықтық теңсіздік құрады, шешеді және ең үлкен бүтін шешімін табады.",
+            points: "2 балл"
+          },
+          {
+            num: 4,
+            title: "Датчиктерді бағдарламалау және дабыл жүйесі",
+            work: "Топтық жұмыс",
+            pisa: "4-деңгей",
+            subtopic: "Бір айнымалысы бар сызықтық теңсіздіктер жүйесі",
+            text: "Жылыжайдың орталық секциясына құлпынай мен қызанақ көшеттері қатар орналастырылды. Датчиктердің бағдарламасына екі дақылдың да температуралық талаптарын бір мезгілде қанағаттандыратын шарт енгізу керек:<br>• Құлпынай шарты: <b>2t - 6 ≥ 30</b> және <b>t < 24</b><br>• Қызанақ шарты: <b>t + 3 ≥ 25</b> және <b>2t ≤ 56</b><br>Топпен бірлесіп осы теңсіздіктер жүйесін шешіңіздер. Орталық секциядағы температура қандай аралықта болғанда екі дақыл да қалыпты өседі? Егер датчик t = 23,5 °C көрсетсе, дабыл жүйесі іске қосыла ма?",
+            solution: "Құлпынай: 2t ≥ 36 ⇒ t ≥ 18 және t < 24 ⇒ [18; 24).<br>Қызанақ: t ≥ 22 және t ≤ 28 ⇒ [22; 28].<br>Ортақ жүйе шешімі: [18; 24) ∩ [22; 28] = <b>[22; 24)</b>.<br>Егер t = 23,5 °C болса, 23,5 ∈ [22; 24) болғандықтан <b>дабыл қосылмайды</b>.",
+            criteria: "Сызықтық теңсіздіктер жүйесін шешеді, ортақ шешім аралығын тауып, берілген мәнді тексереді.",
+            points: "3 балл"
+          },
+          {
+            num: 5,
+            title: "Датчик қателігін ескеру және қауіпсіздік шегі",
+            work: "Топтық жұмыс",
+            pisa: "4–5-деңгей",
+            subtopic: "Модульдік теңсіздіктер",
+            text: "Жылыжайдағы температура датчигінің техникалық төлқұжатында өлшеу қателігі ±0,5 °C деп көрсетілген, яғни нақты температура (t) мен датчик көрсеткішінің (t₀) айырмасы |t - t₀| ≤ 0,5 шартын қанағаттандырады.<br>1) Қияр өсірілетін бөлікте датчик t₀ = 29,6 °C температураны көрсетті. Нақты температураның (t) мүмкін болатын аралығын табыңыз және оның қиярға арналған |t - 27| < 3 шартына сәйкес келетінін немесе келмейтінін дәлелдеңіз.<br>2) Топпен ақылдаса отырып, датчиктің ±0,5 °C қателігін ескергенде қиярға қауіп төнбеуі үшін датчик көрсеткіші (t₀) қандай қауіпсіз модульдік теңсіздікке бағынуы керек екенін жазыңыз.",
+            solution: "1) |t - 29,6| ≤ 0,5 ⇒ -0,5 ≤ t - 29,6 ≤ 0,5 ⇒ <b>29,1 ≤ t ≤ 30,1</b>. Қияр шарты: |t - 27| < 3 ⇒ 24 < t < 30. Нақты t = 30,1 °C болуы мүмкін, бұл 30 °C-тан жоғары. Сондықтан шарт <b>орындалмауы мүмкін</b>.<br>2) Қауіпсіз шарт: 24,5 < t₀ < 29,5 немесе <b>|t₀ - 27| < 2,5</b>.",
+            criteria: "Модульдік теңсіздікті қос теңсіздікке түрлендіреді, өлшеу қателігін ескеріп, жаңа модель құрады.",
+            points: "4 балл"
+          }
+        ]
+      },
+      {
+        id: 8,
+        badge: "ТАҚЫРЫП №08",
+        title: "«Ақылды жел электр станциясы» және энергия үнемдеу",
+        meta: "Математика • 6-сынып (11–12 жас)",
+        workType: "Жеке (1–3) және топтық (4–5) жұмыс",
+        context: "Каспий теңізі жағалауында орналасқан Ақтау қаласындағы 6-сынып оқушылары «Жасыл энергия» үйірмесі аясында мектеп ауласына шағын жел генераторы мен күн батареясын орнатты. Арнайы контроллер жел жылдамдығын (v, м/с) және аккумулятор зарядын (Q, %) үздіксіз бақылайды.",
+        coveredTopics: [
+          "Қостеңсіздіктер және олардың қасиеттері",
+          "Сан аралықтарының бірігуі мен қиылысуы",
+          "Бір айнымалысы бар сызықтық теңсіздіктерді шешу",
+          "Теңсіздіктер жүйесі және |x| ≥ a түрдегі модульдік теңсіздіктер"
+        ],
+        keyFacts: [
+          "Аккумулятор қоры: 5 кВт·сағ; Резерв: кемінде 1,2 кВт·сағ",
+          "Шамдар шығыны: 0,4 кВт·сағ/сағ; Камералар: 0,6 кВт·сағ",
+          "Дауылды/баяу желде автоматты тежегіш іске қосылады"
+        ],
+        pisaFocus: [
+          "Теріс санға бөлгенде теңсіздік таңбасын өзгерту",
+          "|v - 11| ≥ 7 қауіпті аймағын екі аралықтың бірігуі ретінде шешу",
+          "Ақтау қаласының табиғи-климаттық ерекшелігіне негізделген модель"
+        ],
+        pins: [
+          { x: "22%", y: "26%", label: "Жел-100: 4 < v < 18 м/с" },
+          { x: "52%", y: "22%", label: "Жел-250: 6 < v ≤ 22 м/с" },
+          { x: "78%", y: "66%", label: "Аккумулятор: 5 кВт·сағ" }
+        ],
+        svg: `
+          <svg viewBox="0 0 420 180" xmlns="http://www.w3.org/2000/svg">
+            <rect width="420" height="180" fill="#E3F2FD" rx="8"/>
+            <path d="M0,142 Q210,125 420,142 L420,180 L0,180 Z" fill="#81C784"/>
+            <path d="M270,136 Q345,128 420,136 L420,152 L270,152 Z" fill="#0096C7"/>
+            <!-- Wind Turbines -->
+            <g transform="translate(95,28)">
+              <rect x="23" y="42" width="4" height="72" fill="#FFFFFF" stroke="#1B3B5C" stroke-width="1.2"/>
+              <circle cx="25" cy="42" r="4" fill="#D95D39"/>
+              <line x1="25" y1="42" x2="25" y2="8" stroke="#0F2942" stroke-width="2.5" stroke-linecap="round"/>
+              <line x1="25" y1="42" x2="54" y2="60" stroke="#0F2942" stroke-width="2.5" stroke-linecap="round"/>
+              <line x1="25" y1="42" x2="-4" y2="60" stroke="#0F2942" stroke-width="2.5" stroke-linecap="round"/>
+            </g>
+            <g transform="translate(195,20)">
+              <rect x="23" y="48" width="5" height="78" fill="#FFFFFF" stroke="#1B3B5C" stroke-width="1.2"/>
+              <circle cx="25.5" cy="48" r="4.5" fill="#D95D39"/>
+              <line x1="25.5" y1="48" x2="25.5" y2="10" stroke="#0F2942" stroke-width="2.8" stroke-linecap="round"/>
+              <line x1="25.5" y1="48" x2="58" y2="68" stroke="#0F2942" stroke-width="2.8" stroke-linecap="round"/>
+              <line x1="25.5" y1="48" x2="-7" y2="68" stroke="#0F2942" stroke-width="2.8" stroke-linecap="round"/>
+            </g>
+            <!-- Battery Indicator -->
+            <g transform="translate(305,95)">
+              <rect x="0" y="0" width="76" height="34" rx="6" fill="#0F2942"/>
+              <rect x="5" y="5" width="52" height="24" rx="3" fill="#2A9D8F"/>
+              <text x="38" y="21" text-anchor="middle" font-size="10" font-weight="800" fill="#FFFFFF">5 кВт·сағ</text>
+            </g>
+          </svg>
+        `,
+        tableHTML: `
+          <div class="data-table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Генератор үлгісі</th>
+                  <th>Жұмыс жел жылдамдығы (v, м/с)</th>
+                  <th>Аккумулятор тиімді аралығы (Q, %)</th>
+                  <th>Қауіпті аймақ (модульдік)</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><b>«Жел-100»</b></td>
+                  <td>4 < v < 18</td>
+                  <td>[30; 80]</td>
+                  <td>|v - 11| ≥ 7</td>
+                </tr>
+                <tr>
+                  <td><b>«Жел-250»</b></td>
+                  <td>6 < v ≤ 22</td>
+                  <td>(50; 95]</td>
+                  <td>|v - 14| ≥ 8</td>
+                </tr>
+                <tr>
+                  <td><b>«Күн-Жел»</b></td>
+                  <td>3 ≤ v < 15</td>
+                  <td>[40; 85)</td>
+                  <td>|v - 9| ≥ 6</td>
+                </tr>
+              </tbody>
+            </table>
+            <div class="table-note">Ескерту: Түнгі жарықтандыру әр сағат сайын 0,4 кВт·сағ жұмсайды. Аккумулятор қоры 5 кВт·сағ-тан аспауы тиіс.</div>
+          </div>
+        `,
+        tasks: [
+          {
+            num: 1,
+            title: "Жел жылдамдығының болжамын бағалау",
+            work: "Жеке жұмыс",
+            pisa: "2-деңгей",
+            subtopic: "Қостеңсіздіктер және олардың қасиеттері",
+            text: "«Жел-100» генераторының қалыпты жұмыс істеуі үшін жел жылдамдығы 4 < v < 18 қостеңсіздігін қанағаттандыруы керек. Ауа райы болжамы бойынша ертең желдің жылдамдығы 2 есе күшейіп, оған қоса 3 м/с екпін қосылады (яғни жаңа жылдамдық 2v + 3 болады).<br>1) Егер бастапқы жел жылдамдығы 4 < v < 18 аралығында болса, қостеңсіздіктердің қасиеттерін қолданып, жаңа 2v + 3 жел жылдамдығының қандай қостеңсіздікке бағынатынын табыңыз.<br>2) Егер таңертең жел жылдамдығы v = 8 м/с болса, күшейгеннен кейін генератор қалыпты жұмысын жалғастыра ала ма? Жауабыңызды есептеу арқылы дәлелдеңіз.",
+            solution: "1) 4 < v < 18 (·2) ⇒ 8 < 2v < 36 (+3) ⇒ <b>11 < 2v + 3 < 39</b>.<br>2) Егер v = 8 болса, 2 · 8 + 3 = 19 м/с. 19 м/с ≥ 18 м/с болғандықтан, генератор қалыпты жұмысын <b>жалғастыра алмайды</b> (тежегіш іске қосылады).",
+            criteria: "Қостеңсіздіктерді оң санға көбейту және қосу қасиеттерін дұрыс қолданады.",
+            points: "2 балл"
+          },
+          {
+            num: 2,
+            title: "Ортақ аккумулятор блогының заряд деңгейі",
+            work: "Жеке жұмыс",
+            pisa: "3-деңгей",
+            subtopic: "Сан аралықтарының бірігуі мен қиылысуы",
+            text: "Оқушылар «Жел-100» және «Жел-250» генераторларын ортақ аккумулятор блогына қосуды жоспарлады. Ол үшін екі қондырғыға да тиімді болатын ортақ заряд деңгейін (Q) анықтау қажет.<br>1) Екі генератордың аккумулятор заряды аралықтарын [30; 80] және (50; 95] бір координаталық түзуде кескіндеңіз.<br>2) Осы екі сан аралығының қиылысуын ([30; 80] ∩ (50; 95]) және бірігуін ([30; 80] ∪ (50; 95]) жазыңыз.<br>3) Екі генератор қатар, іркіліссіз жұмыс істеуі үшін аккумулятор заряды неше пайыз аралығында болуы керек? Жауабыңызды қиылысу аралығына сүйеніп түсіндіріңіз.",
+            solution: "1) Координаталық түзуде [30; 80] және (50; 95] аралықтары кескінделеді.<br>2) Қиылысуы: <b>(50; 80]</b>. Бірігуі: <b>[30; 95]</b>.<br>3) Аккумулятор заряды 50%-дан жоғары, бірақ 80%-дан аспауы керек (<b>50 < Q ≤ 80</b>).",
+            criteria: "Сан аралықтарын координаталық түзуде кескіндейді, қиылысуы мен бірігуін дұрыс табады.",
+            points: "3 балл"
+          },
+          {
+            num: 3,
+            title: "Түнгі жарықтандыру уақытын есептеу",
+            work: "Жеке жұмыс",
+            pisa: "3-деңгей",
+            subtopic: "Бір айнымалысы бар сызықтық теңсіздіктерді шешу",
+            text: "Аккумуляторда толық зарядталған кезде 5 кВт·сағ электр энергиясы жинақталады. Кеш батқанда мектеп ауласындағы шамдар қосылады (әр сағат сайын 0,4 кВт·сағ жұмсалады), сонымен қатар бейнебақылау камералары тұрақты түрде 0,6 кВт·сағ энергия тұтынады. Аккумулятор қызмет ету мерзімі қысқармауы үшін онда кемінде 1,2 кВт·сағ резервтік энергия қалуы тиіс (<b>5 - 0,6 - 0,4t ≥ 1,2</b>). Сызықтық теңсіздікті шешіп, шамдардың ең көп дегенде неше сағат (t) бойы үздіксіз жанып тұра алатынын анықтаңыз.",
+            solution: "5 - 0,6 - 0,4t ≥ 1,2 ⇒ 4,4 - 0,4t ≥ 1,2 ⇒ -0,4t ≥ -3,2 | :(-0,4) ⇒ <b>t ≤ 8</b>.<br>Жауабы: Шамдар ең көп дегенде <b>8 сағат</b> жанып тұра алады.",
+            criteria: "Сызықтық теңсіздік құрады, теріс санға бөлгенде теңсіздік таңбасын өзгертіп дұрыс шешеді.",
+            points: "2 балл"
+          },
+          {
+            num: 4,
+            title: "Гибридті жүйенің ортақ жұмыс режимі",
+            work: "Топтық жұмыс",
+            pisa: "4-деңгей",
+            subtopic: "Бір айнымалысы бар сызықтық теңсіздіктер жүйесі",
+            text: "Мектептің тәжірибе алаңында «Жел-250» және «Күн-Жел» генераторлары қатар сынақтан өткізілуде. Бақылау бағдарламасына екі қондырғының да бір уақытта электр энергиясын өндіруіне мүмкіндік беретін жел жылдамдығының (v) шартын енгізу қажет:<br>• «Жел-250» шарты: <b>3v - 4 > 14</b> және <b>v ≤ 22</b><br>• «Күн-Жел» шарты: <b>2v + 5 ≥ 11</b> және <b>v - 3 < 12</b><br>Топпен бірлесіп осы теңсіздіктер жүйесін шешіңіздер. Қандай жел жылдамдығы аралығында екі генератор да бір мезгілде ток өндіреді? Егер датчик v = 15 м/с көрсетсе, екі генератор да жұмыс істеп тұра ма?",
+            solution: "«Жел-250»: 3v > 18 ⇒ v > 6 және v ≤ 22 ⇒ (6; 22].<br>«Күн-Жел»: 2v ≥ 6 ⇒ v ≥ 3 және v < 15 ⇒ [3; 15).<br>Ортақ шешім: (6; 22] ∩ [3; 15) = <b>(6; 15)</b>.<br>Егер v = 15 м/с болса, 15 ∉ (6; 15) болғандықтан («Күн-Жел» тоқтайды), екі генератор <b>бірдей жұмыс істемейді</b>.",
+            criteria: "Сызықтық теңсіздіктер жүйесін шешеді, ортақ аралықты табады және шекаралық нүктені тексереді.",
+            points: "3 балл"
+          },
+          {
+            num: 5,
+            title: "Дауылды желден қорғау жүйесі",
+            work: "Топтық жұмыс",
+            pisa: "4–5-деңгей",
+            subtopic: "|x| ≥ a түрдегі модульдік теңсіздіктер",
+            text: "1-кестеге сәйкес «Жел-100» генераторы үшін |v - 11| ≥ 7 шарты орындалғанда, яғни жел тым баяу немесе тым қатты соққанда қондырғы жұмысын тоқтатады (қауіпті аймақ).<br>1) <b>|v - 11| ≥ 7</b> модульдік теңсіздігін шешіп, генератор жұмыс істемейтін (тежегіш қосылатын) жел жылдамдығының барлық мәндерін сан аралықтарының бірігуі түрінде жазыңыз.<br>2) Топпен ақылдаса отырып түсіндіріңіз: егер метеостанция жел жылдамдығы v = 3,5 м/с немесе v = 18,5 м/с болады деп хабарласа, бұл мәндер |v - 11| ≥ 7 шартына сәйкес келе ме? Мұндай жағдайда генератор қандай күйде болады?",
+            solution: "1) |v - 11| ≥ 7 ⇔ v - 11 ≤ -7 немесе v - 11 ≥ 7 ⇒ v ≤ 4 немесе v ≥ 18.<br>Жауабы: <b>(-∞; 4] ∪ [18; +∞)</b> (нақты жылдамдық үшін [0; 4] ∪ [18; +∞)).<br>2) v = 3,5 ≤ 4 және v = 18,5 ≥ 18 болғандықтан, екі мән де теңсіздікті қанағаттандырады. Генератор <b>жұмысын тоқтатады (қауіпті аймақ)</b>.",
+            criteria: "|x| ≥ a түрдегі модульдік теңсіздікті екі теңсіздіктің бірігуіне түрлендіріп шешеді.",
+            points: "4 балл"
+          }
+        ]
+      },
+      {
+        id: 9,
+        badge: "ТАҚЫРЫП №09",
+        title: "«Ақылды шағын аудан» көлік желісі мен сәулеттік жоспары",
+        meta: "Математика • 6-сынып (11–12 жас)",
+        workType: "Жеке және топтық жұмыс",
+        context: "Болашақ қала құрылысы көрмесіне арнап 6-сынып оқушылары Дәурен мен Мәдина жаңа «Ақылды шағын ауданның» бас жоспарын координаталық жазықтық моделінде (1 бірлік кесінді = 50 метр) әзірледі. «Тәуелсіздік» даңғылы (Ox) мен «Бәйтерек» бульвары (Oy) Орталық алаңда O(0; 0) қиылысады.",
+        coveredTopics: [
+          "Жазықтық, қиылысатын, параллель (∥) және перпендикуляр (⊥) түзулер",
+          "Координаталық жазықтық және ширектер",
+          "Осьтік симметрия (Ox және Oy осьтеріне қатысты)",
+          "Центрлік симметрия (координаталар басы O(0; 0) нүктесіне қатысты)"
+        ],
+        keyFacts: [
+          "Масштаб: 1 бірлік кесінді = 50 метр",
+          "Ox — «Тәуелсіздік» даңғылы; Oy — «Бәйтерек» бульвары",
+          "Әлеуметтік нысандар симметрия заңдылығымен орналасқан"
+        ],
+        pisaFocus: [
+          "Параллель және перпендикуляр түзулер қасиеттерін дәлелдеу",
+          "Координаталар бойынша осьтік және центрлік симметрияны есептеу",
+          "1, 3, 4-тапсырма: Жеке | 2, 5-тапсырма: Топтық"
+        ],
+        pins: [
+          { x: "24%", y: "24%", label: "Көкшетау (-3;2) ↔ Алатау (3;2)" },
+          { x: "75%", y: "24%", label: "Осьтік симметрия (Oy)" },
+          { x: "50%", y: "52%", label: "Орталық алаң O(0;0)" }
+        ],
+        svg: `
+          <svg viewBox="0 0 420 180" xmlns="http://www.w3.org/2000/svg">
+            <rect width="420" height="180" fill="#F8FAFC" rx="8"/>
+            <!-- Coordinate Grid -->
+            <g stroke="#E2E8F0" stroke-width="1">
+              <line x1="70" y1="15" x2="70" y2="165"/><line x1="115" y1="15" x2="115" y2="165"/>
+              <line x1="160" y1="15" x2="160" y2="165"/><line x1="250" y1="15" x2="250" y2="165"/>
+              <line x1="295" y1="15" x2="295" y2="165"/><line x1="340" y1="15" x2="340" y2="165"/>
+              <line x1="30" y1="45" x2="390" y2="45"/><line x1="30" y1="135" x2="390" y2="135"/>
+            </g>
+            <!-- Main Axes -->
+            <line x1="25" y1="90" x2="395" y2="90" stroke="#0F2942" stroke-width="2"/>
+            <line x1="205" y1="12" x2="205" y2="168" stroke="#0F2942" stroke-width="2"/>
+            <text x="385" y="83" font-size="10" font-weight="800" fill="#0F2942">Ox</text>
+            <text x="213" y="22" font-size="10" font-weight="800" fill="#0F2942">Oy</text>
+            <!-- Alatau & Kokshetau Symmetric Blocks -->
+            <rect x="250" y="35" width="45" height="35" fill="rgba(35,100,158,0.22)" stroke="#23649E" stroke-width="1.8"/>
+            <text x="272" y="56" text-anchor="middle" font-size="9" font-weight="700" fill="#0F2942">Алатау</text>
+            <rect x="115" y="35" width="45" height="35" fill="rgba(217,93,57,0.22)" stroke="#D95D39" stroke-width="1.8"/>
+            <text x="137" y="56" text-anchor="middle" font-size="9" font-weight="700" fill="#0F2942">Көкшетау</text>
+            <!-- IT-Technopark -->
+            <rect x="145" y="55" width="90" height="65" fill="none" stroke="#1D7874" stroke-width="1.5" stroke-dasharray="4,2"/>
+            <circle cx="205" cy="90" r="4" fill="#D95D39"/>
+          </svg>
+        `,
+        tasks: [
+          {
+            num: 1,
+            title: "Қала көшелерінің өзара орналасуын зерттеу",
+            work: "Жеке жұмыс",
+            pisa: "2-деңгей",
+            subtopic: "Жазықтық, қиылысатын, параллель және перпендикуляр түзулер",
+            text: "Шағын аудан жазықтығында көлік жолдары m, n, k және p түзулерімен кескінделген:<br>• m түзуі — «Тәуелсіздік» даңғылы (Ox осі);<br>• n түзуі — «Бәйтерек» бульвары (Oy осі);<br>• k түзуі — «Болашақ» көшесі, ол n түзуімен қиылыспайды;<br>• p түзуі — «Экспресс» айналма жолы, ол m және n түзулерін 90°-тан өзгеше бұрыш жасап қиып өтеді.<br>1) Математикалық белгілеулерді (∥, ⊥) қолданып, m мен n түзулерінің және n мен k түзулерінің өзара орналасуын жазыңыз.<br>2) «Болашақ» көшесі (k түзуі) «Тәуелсіздік» даңғылымен (m түзуімен) қандай бұрыш жасап қиылысады? Жауабыңызды жазықтықтағы параллель және перпендикуляр түзулердің қасиеттеріне сүйеніп дәлелдеңіз.",
+            solution: "1) <b>m ⊥ n</b> (координаталық осьтер тік бұрыш жасап қиылысады); <b>n ∥ k</b> (бір жазықтықта жатып, қиылыспайтын түзулер параллель).<br>2) k түзуі m түзуімен <b>90° (тік бұрыш)</b> жасап қиылысады (<b>k ⊥ m</b>). Себебі егер түзу параллель екі түзудің біріне перпендикуляр болса (m ⊥ n және n ∥ k), онда ол екінші түзуге де перпендикуляр болады.",
+            criteria: "Жазықтықтағы параллель, перпендикуляр және қиылысатын түзулердің қасиеттерін қолданады.",
+            points: "2 балл"
+          },
+          {
+            num: 2,
+            title: "Технологиялық парктің шекаралары мен ауданы",
+            work: "Топтық жұмыс",
+            pisa: "3-деңгей",
+            subtopic: "Координаталық жазықтық, параллель және перпендикуляр кесінділер",
+            text: "Жоба бойынша «ІТ-Технопарк» аумағы координаталық жазықтықта A(-4; 3), B(2; 3), C(2; -2) және D(-4; -2) нүктелерін тізбектей қосу арқылы бөлінді (1 бірлік кесінді = 50 метр).<br>1) A, B, C және D нүктелері координаталық жазықтықтың қай ширектерінде орналасқанын анықтаңыз.<br>2) AD кесіндісіне параллель болатын кесіндіні және AD кесіндісіне перпендикуляр болатын екі кесіндіні атаңыз.<br>3) «ІТ-Технопарктің» нақты өмірдегі ұзындығы мен енін (метрмен) және жалпы ауданын (м²) есептеп табыңыз.",
+            solution: "1) A(-4; 3) — <b>II ширек</b>; B(2; 3) — <b>I ширек</b>; C(2; -2) — <b>IV ширек</b>; D(-4; -2) — <b>III ширек</b>.<br>2) AD-ға параллель: <b>BC</b> (AD ∥ BC). AD-ға перпендикуляр: <b>AB және DC</b> (AB ⊥ AD, DC ⊥ AD).<br>3) Ұзындығы: |2 - (-4)| = 6 бірлік · 50 м = <b>300 м</b>. Ені: |3 - (-2)| = 5 бірлік · 50 м = <b>250 м</b>. Ауданы: S = 300 · 250 = <b>75 000 м²</b>.",
+            criteria: "Координаталар бойынша кесінділердің орналасуын және фигура ауданын табады.",
+            points: "3 балл"
+          },
+          {
+            num: 3,
+            title: "Тұрғын үй кешендерін осьтік симметриямен орналастыру",
+            work: "Жеке жұмыс",
+            pisa: "3-деңгей",
+            subtopic: "Осьтік симметрия",
+            text: "Сәулетшілер «Алатау» тұрғын үй кешенінің бұрыштарын M(3; 2), N(6; 2), K(6; 5) және L(3; 5) нүктелеріне орналастырды. Енді «Бәйтерек» бульварына (Oy осіне) қатысты осьтік симметриялы болатын екінші «Көкшетау» тұрғын үй кешенін (M₁N₁K₁L₁) салу жоспарланды.<br>1) Жаңа «Көкшетау» кешенінің төбелері болатын M₁, N₁, K₁ және L₁ нүктелерінің координаталарын табыңыз.<br>2) Егер бастапқы M(3; 2) нүктесін «Тәуелсіздік» даңғылына (Ox осіне) қатысты симметриялы көшірсек, ол қандай координатаға ауысады және қай ширекте орналасады?",
+            solution: "1) Oy осіне қатысты осьтік симметрияда абсцисса (x) таңбасы қарама-қарсыға өзгереді, ал ордината (y) сақталады:<br><b>M₁(-3; 2), N₁(-6; 2), K₁(-6; 5), L₁(-3; 5)</b>.<br>2) Ox осіне қатысты симметрияда ордината (y) таңбасы өзгереді: M(3; 2) → <b>M'(3; -2)</b>, ол <b>IV ширекте</b> орналасады.",
+            criteria: "Осьтік симметрия ережесін қолданып, симметриялы нүктелерді табады.",
+            points: "2 балл"
+          },
+          {
+            num: 4,
+            title: "Қоғамдық көлік аялдамаларының центрлік симметриясы",
+            work: "Жеке жұмыс",
+            pisa: "4-деңгей",
+            subtopic: "Центрлік симметрия",
+            text: "Шағын аудандағы электробус аялдамалары Орталық алаңға — O(0; 0) нүктесіне қатысты центрлік симметриялы орналасады. Жобада «Мектеп» аялдамасы P(-5; 4) нүктесінде, ал «Емхана» аялдамасы H(-2; -4) нүктесінде тұр.<br>1) Орталық алаң O(0; 0) нүктесіне қатысты P және H аялдамаларына центрлік симметриялы орналасатын P₁ және H₁ аялдамаларының координаталарын анықтаңыз.<br>2) P(-5; 4) және P₁ аялдамаларының «Тәуелсіздік» даңғылына (Ox осіне) және «Бәйтерек» бульварына (Oy осіне) дейінгі нақты қашықтықтарын (метрмен) есептеп, салыстырыңыз.",
+            solution: "1) O(0; 0) нүктесіне қатысты центрлік симметрияда екі координатаның да таңбасы қарама-қарсыға өзгереді:<br>P(-5; 4) → <b>P₁(5; -4)</b>; H(-2; -4) → <b>H₁(2; 4)</b>.<br>2) Екі аялдаманың да Ox осіне дейінгі қашықтығы бірдей: |4| = |-4| = 4 бірлік = <b>200 м</b>; Oy осіне дейінгі қашықтығы: |-5| = |5| = 5 бірлік = <b>250 м</b> (бірдей қашықтықта орналасқан).",
+            criteria: "Центрлік симметриялы нүктелерді тауып, осьтерге дейінгі қашықтықтарын салыстырады.",
+            points: "2 балл"
+          },
+          {
+            num: 5,
+            title: "Жобаны сараптау және тиімді инженерлік шешім қабылдау",
+            work: "Топтық жұмыс",
+            pisa: "5-деңгей",
+            subtopic: "Перпендикуляр кесінділер және симметрия",
+            text: "Жобаны қорғау кезінде Дәурен: «Егер S(-4; -3) және T(4; 3) нүктелерін қосатын ST жаяу жүргіншілер көпірін салсақ, онда бұл көпір дәл Орталық алаң O(0; 0) арқылы өтеді және Ox осіне перпендикуляр болады» деді.<br>1) S(-4; -3) және T(4; 3) нүктелері O(0; 0) нүктесіне қатысты центрлік симметриялы бола ма? Осыған сүйеніп, ST кесіндісі O(0; 0) нүктесі арқылы өтетінін немесе өтпейтінін дәлелдеңіз.<br>2) Дәуреннің «ST кесіндісі Ox осіне перпендикуляр болады» деген екінші тұжырымы дұрыс па? Егер қате болса, T нүктесінің координатасын қалай өзгерткенде ST кесіндісі Ox осіне перпендикуляр болатынын көрсетіңіз.",
+            solution: "1) <b>Иә</b>, S(-4; -3) және T(4; 3) нүктелері O(0; 0) нүктесіне қатысты центрлік симметриялы (x және y координаталары қарама-қарсы сандар). Симметрия центрі O(0; 0) ST кесіндісінің дәл ортасы болғандықтан, ST көпірі <b>O(0; 0) арқылы өтеді</b>.<br>2) Екінші тұжырым <b>ҚАТЕ</b>. Себебі ST кесіндісі Ox осіне көлбеу орналасқан. ST кесіндісі Ox осіне перпендикуляр болуы үшін S және T нүктелерінің абсциссалары (x) тең болуы шарт, яғни T нүктесін <b>T'(-4; 3)</b> координатасына өзгерту керек.",
+            criteria: "Симметрия мен перпендикулярлық шарттарын байланыстырып, инженерлік қатені түзетеді.",
+            points: "3 балл"
+          }
+        ]
+      },
+      {
+        id: 10,
+        badge: "ТАҚЫРЫП №10",
+        title: "«Достық» саябағын абаттандыру жобасы",
+        meta: "Математика • 6-сынып (11–12 жас)",
+        workType: "Жеке және топтық жұмыс",
+        context: "Қала әкімдігі «Жасыл қала» бағдарламасы аясында мектеп оқушылары арасында «Достық» саябағын қайта жаңғырту байқауын жариялады. 6-сынып оқушысы Айдана мен оның командасы саябақтың бас жоспарын координаталық жазықтық торында (1 бірлік кесінді = 10 метр) сызып дайындады.",
+        coveredTopics: [
+          "Координаталық жазықтық және осьтерде жататын нүктелер (x=0 немесе y=0)",
+          "Параллель және перпендикуляр кесінділер",
+          "Осьтік симметрия («Бейбітшілік» Ox және «Бірлік» Oy аллеялары)",
+          "Центрлік симметрия (Орталық субұрқақ O(0; 0))"
+        ],
+        keyFacts: [
+          "Масштаб: 1 бірлік кесінді = 10 метр",
+          "Ox — «Бейбітшілік» даңғылы; Oy — «Бірлік» даңғылы",
+          "Орталық субұрқақ — координаталар басы O(0; 0)"
+        ],
+        pisaFocus: [
+          "Координаталық осьтерде жататын нүктелерді ажырату",
+          "Перпендикуляр табандары мен кесінді ортасын табу",
+          "1, 3, 4-тапсырма: Жеке | 2, 5-тапсырма: Топтық"
+        ],
+        pins: [
+          { x: "50%", y: "20%", label: "Солтүстік қақпа B(0; 5)" },
+          { x: "80%", y: "50%", label: "Шығыс қақпа A(6; 0)" },
+          { x: "50%", y: "50%", label: "Субұрқақ O(0; 0)" }
+        ],
+        svg: `
+          <svg viewBox="0 0 420 180" xmlns="http://www.w3.org/2000/svg">
+            <rect width="420" height="180" fill="#E9F7EF" rx="8"/>
+            <!-- Park Alleys (Axes) -->
+            <line x1="25" y1="90" x2="395" y2="90" stroke="#D4C5B0" stroke-width="10"/>
+            <line x1="210" y1="12" x2="210" y2="168" stroke="#D4C5B0" stroke-width="10"/>
+            <line x1="25" y1="90" x2="395" y2="90" stroke="#1B3B5C" stroke-width="1.2" stroke-dasharray="4,3"/>
+            <line x1="210" y1="12" x2="210" y2="168" stroke="#1B3B5C" stroke-width="1.2" stroke-dasharray="4,3"/>
+            <!-- Flowerbeds (Tulip & Rose) -->
+            <polygon points="245,30 305,30 245,65" fill="#F9C74F" stroke="#D95D39" stroke-width="1.5"/>
+            <text x="266" y="45" font-size="8.5" font-weight="700" fill="#0F2942">Тюльпан</text>
+            <polygon points="175,30 115,30 175,65" fill="#F4978E" stroke="#9D174D" stroke-width="1.5"/>
+            <text x="152" y="45" text-anchor="middle" font-size="8.5" font-weight="700" fill="#0F2942">Раушан</text>
+            <!-- Central Fountain -->
+            <circle cx="210" cy="90" r="14" fill="#48CAE4" stroke="#0077B6" stroke-width="2"/>
+            <circle cx="210" cy="90" r="5" fill="#FFFFFF"/>
+            <!-- Gates -->
+            <circle cx="330" cy="90" r="5" fill="#D95D39"/>
+            <circle cx="90" cy="90" r="5" fill="#D95D39"/>
+            <circle cx="210" cy="24" r="5" fill="#23649E"/>
+            <circle cx="210" cy="148" r="5" fill="#23649E"/>
+          </svg>
+        `,
+        tasks: [
+          {
+            num: 1,
+            title: "Саябақ нысандарының координаталарын анықтау",
+            work: "Жеке жұмыс",
+            pisa: "2-деңгей",
+            subtopic: "Координаталық жазықтық және осьтерде жататын нүктелер",
+            text: "Жоба сызбасында саябақтың негізгі нысандары мына нүктелермен белгіленген: Шығыс қақпасы A(6; 0), Солтүстік қақпасы B(0; 5), Балалар алаңы C(-4; 3), Шахмат клубы D(0; -4), Кафе E(-5; 0) және Амфитеатр F(4; -2).<br>1) Берілген нүктелердің ішінен қайсылары «Бейбітшілік» даңғылының (Ox осінің) бойында, ал қайсылары «Бірлік» даңғылының (Oy осінің) бойында жататынын анықтап, екі топқа бөліп жазыңыз.<br>2) Шығыс қақпасы A(6; 0) мен Кафе E(-5; 0) нысандарының нақты өмірдегі арақашықтығы неше метр екенін есептеңіз (1 бірлік кесінді = 10 м).",
+            solution: "1) Ox осінде жататын нүктелер (y = 0): <b>A(6; 0) және E(-5; 0)</b>.<br>Oy осінде жататын нүктелер (x = 0): <b>B(0; 5) және D(0; -4)</b>.<br>2) A мен E арақашықтығы: |6 - (-5)| = 11 бірлік кесінді. Нақты қашықтық: 11 · 10 м = <b>110 метр</b>.",
+            criteria: "Координаталық осьтерде жататын нүктелерді ажыратады және масштабпен қашықтықты табады.",
+            points: "2 балл"
+          },
+          {
+            num: 2,
+            title: "Жаяу жүргіншілер жолдарын жобалау",
+            work: "Топтық жұмыс",
+            pisa: "3-деңгей",
+            subtopic: "Параллель және перпендикуляр кесінділер",
+            text: "Саябақ ішінде тік төртбұрышты серуендеу аймағын салу үшін координаталық жазықтықта M(-3; 4), N(5; 4), K(5; -1) және P(-3; -1) нүктелерін қосу арқылы MNKP төртбұрышы сызылды.<br>1) MN және PK кесінділері өзара қалай орналасқан (параллель ме, әлде перпендикуляр ма)? Жауабыңызды координаталар арқылы түсіндіріңіз.<br>2) MN кесіндісіне перпендикуляр болатын екі кесіндіні атаңыз және олардың басты аллеялармен (Ox және Oy осьтерімен) өзара орналасуын сипаттаңыз.",
+            solution: "1) MN және PK кесінділері өзара <b>ПАРАЛЛЕЛЬ (MN ∥ PK)</b>, себебі екеуі де ординаталары тұрақты (y = 4 және y = -1) көлденең түзулерде жатыр және Ox осіне параллель.<br>2) MN кесіндісіне перпендикуляр кесінділер: <b>MP және NK</b> (MP ⊥ MN, NK ⊥ MN). Бұл кесінділер Oy осіне параллель, ал Ox осіне перпендикуляр орналасқан.",
+            criteria: "Координаталар бойынша кесінділердің параллельдігі мен перпендикулярлығын дәлелдейді.",
+            points: "2 балл"
+          },
+          {
+            num: 3,
+            title: "Гүлзарлардың осьтік симметриясы",
+            work: "Жеке жұмыс",
+            pisa: "3-деңгей",
+            subtopic: "Осьтік симметрия",
+            text: "Сәулетшілер саябақтың көркін ашу үшін «Тюльпан» гүлзарының төбелерін T(2; 5), L(6; 5) және R(2; 2) нүктелеріне орналастырды. Енді осы гүлзарға «Бірлік» даңғылына (Oy осіне) қатысты осьтік симметриялы болатын «Раушан» гүлзарын отырғызу жоспарланды.<br>1) «Раушан» гүлзарының төбелері болатын T₁, L₁ және R₁ нүктелерінің координаталарын табыңыз.<br>2) Егер гүлзарды «Бейбітшілік» даңғылына (Ox осіне) қатысты симметриялы көшірсек, T нүктесі қандай координатаға ауысады?",
+            solution: "1) Oy осіне қатысты симметрияда абсцисса (x) таңбасы қарама-қарсыға өзгереді, ал ордината (y) сақталады:<br><b>T₁(-2; 5), L₁(-6; 5), R₁(-2; 2)</b>.<br>2) Ox осіне қатысты симметрияда ордината (y) таңбасы өзгереді: T(2; 5) → <b>T'(2; -5)</b>.",
+            criteria: "Осьтік симметрия ережесін қолданып, симметриялы фигура төбелерін табады.",
+            points: "2 балл"
+          },
+          {
+            num: 4,
+            title: "Жарық шамдарының центрлік симметриясы",
+            work: "Жеке жұмыс",
+            pisa: "4-деңгей",
+            subtopic: "Центрлік симметрия",
+            text: "Түнгі уақытта саябақты біркелкі жарықтандыру үшін жарық бағаналары орталық субұрқаққа — O(0; 0) нүктесіне қатысты центрлік симметриялы орналастырылады. Жоба бойынша бірінші шам S₁(-4; 3) нүктесінде, ал екінші шам S₂(5; -2) нүктесінде тұр.<br>1) Орталық субұрқақ O(0; 0) нүктесіне қатысты S₁ және S₂ шамдарына симметриялы орналасатын S₃ және S₄ шамдарының координаталарын анықтаңыз.<br>2) Жобадағы тағы бір шам Q(3; -4) нүктесіне қойылған. Ол S₁(-4; 3) шамына O(0; 0) нүктесіне қатысты центрлік симметриялы бола ала ма? Жауабыңызды негіздеңіз.",
+            solution: "1) Координаталар басы O(0; 0) нүктесіне қатысты центрлік симметрияда екі координатаның да таңбасы қарама-қарсыға өзгереді:<br>S₁(-4; 3) → <b>S₃(4; -3)</b>; S₂(5; -2) → <b>S₄(-5; 2)</b>.<br>2) <b>Жоқ, бола алмайды</b>. Себебі S₁(-4; 3) нүктесіне центрлік симметриялы нүкте S₃(4; -3) болуы керек, ал Q(3; -4) нүктесінің координаталары орын ауыстырып кеткен (O нүктесі S₁Q кесіндісінің ортасы болмайды).",
+            criteria: "Центрлік симметрия шартын тексеріп, қате орналасуды математикалық негіздейді.",
+            points: "3 балл"
+          },
+          {
+            num: 5,
+            title: "Қауіпсіздік бекетінің тиімді орнын таңдау",
+            work: "Топтық жұмыс",
+            pisa: "5-деңгей",
+            subtopic: "Координаталық жазықтықтағы қашықтық және перпендикулярлық",
+            text: "Саябақ әкімшілігі күзет бекетін (W нүктесі) орнату үшін екі шарт қойды:<br>• 1-шарт: W нүктесі «Бейбітшілік» даңғылының (Ox осінің) бойында орналасуы керек.<br>• 2-шарт: W нүктесі Балалар алаңы C(-4; 3) пен Амфитеатр F(4; -2) нысандарына жүргізілетін перпендикуляр соқпақтардың Ox осімен қиылысу нүктелерінің дәл ортасында тұруы тиіс.<br>1) C(-4; 3) және F(4; -2) нүктелерінен Ox осіне түсірілген перпендикулярлардың табандарының (қиылысу нүктелерінің) координаталарын табыңыз.<br>2) Екі шартты да қанағаттандыратын күзет бекеті W нүктесінің координатасын есептеп табыңыз және ол саябақтың қай нысанымен сәйкес келетінін анықтаңыз.",
+            solution: "1) Нүктеден Ox осіне түсірілген перпендикуляр табанының y-координатасы 0-ге тең болады:<br>C(-4; 3) → <b>C'(-4; 0)</b>; F(4; -2) → <b>F'(4; 0)</b>.<br>2) C'(-4; 0) және F'(4; 0) нүктелерінің ортасы: x = (-4 + 4) / 2 = 0, y = 0.<br>Жауабы: <b>W(0; 0)</b> — күзет бекеті дәл <b>орталық субұрқақ O(0; 0)</b> нүктесінің жанына орналасуы тиіс.",
+            criteria: "Бірнеше геометриялық шартты біріктіріп, оңтайлы нүктені анықтайды.",
+            points: "3 балл"
+          }
+        ]
+      },
+      {
+        id: 11,
+        badge: "ТАҚЫРЫП №11",
+        title: "«Эко-архитектор» балалар ойын алаңын жобалау",
+        meta: "Математика • 6-сынып (11–12 жас)",
+        workType: "Жеке (1–3) және топтық (4–5) жұмыс",
+        context: "6-сынып оқушылары «Жас сәулетшілер» байқауына қатысу үшін мектеп ауласына салынатын заманауи эко-ойын алаңының макетін және инженерлік есебін дайындауда. Алаңда текше, тікбұрышты параллелепипед, цилиндр, конус және шар пішінді нысандар орнатылады.",
+        coveredTopics: [
+          "Кеңістіктегі фигураларды кескіндеу (көрінетін/көрінбейтін қырлар)",
+          "Текше және тікбұрышты параллелепипедтің бетінің ауданы мен көлемі",
+          "Айналу денелері: цилиндр, конус, шар және олардың қималары"
+        ],
+        keyFacts: [
+          "1 м² бетті бояуға орта есеппен 0,2 л бояу жұмсалады",
+          "1 м³ құмның массасы = 1500 кг (1,5 тонна)",
+          "6 дана шар шамды (D = 0,6 м) 2 × 3 жәшікке орау"
+        ],
+        pisaFocus: [
+          "Айналу денелерінің осьтік және көлденең қималарын салыстыру",
+          "Кеңістіктік оңтайландыру: 6 шарды сыйғызатын ең кіші жәшік",
+          "Көлем мен толық беттің ауданын біріктіріп есептеу"
+        ],
+        pins: [
+          { x: "20%", y: "28%", label: "Текше: a = 1,5 м (5 жағы)" },
+          { x: "52%", y: "24%", label: "Конус + Цилиндр мұнара" },
+          { x: "80%", y: "58%", label: "Шар шам: D = 0,6 м" }
+        ],
+        svg: `
+          <svg viewBox="0 0 420 180" xmlns="http://www.w3.org/2000/svg">
+            <rect width="420" height="180" fill="#F2F7FC" rx="8"/>
+            <!-- 3D Cube with hidden dashed edges -->
+            <g transform="translate(38,52)">
+              <rect x="0" y="20" width="55" height="55" fill="rgba(217,93,57,0.22)" stroke="#D95D39" stroke-width="1.8"/>
+              <polygon points="0,20 20,0 75,0 55,20" fill="rgba(217,93,57,0.35)" stroke="#D95D39" stroke-width="1.8"/>
+              <polygon points="55,20 75,0 75,55 55,75" fill="rgba(217,93,57,0.15)" stroke="#D95D39" stroke-width="1.8"/>
+              <line x1="20" y1="0" x2="20" y2="55" stroke="#0F2942" stroke-width="1" stroke-dasharray="3,2"/>
+              <line x1="0" y1="75" x2="20" y2="55" stroke="#0F2942" stroke-width="1" stroke-dasharray="3,2"/>
+              <line x1="20" y1="55" x2="75" y2="55" stroke="#0F2942" stroke-width="1" stroke-dasharray="3,2"/>
+              <text x="37" y="92" text-anchor="middle" font-size="9.5" font-weight="700" fill="#0F2942">Текше a=1,5м</text>
+            </g>
+            <!-- Cone + Cylinder Tower -->
+            <g transform="translate(175,26)">
+              <polygon points="35,0 5,40 65,40" fill="#23649E" stroke="#0F2942" stroke-width="1.5"/>
+              <rect x="15" y="40" width="40" height="65" fill="#90BE6D" stroke="#0F2942" stroke-width="1.5"/>
+              <ellipse cx="35" cy="105" rx="20" ry="6" fill="#74A852" stroke="#0F2942" stroke-width="1.5"/>
+              <text x="35" y="122" text-anchor="middle" font-size="9.5" font-weight="700" fill="#0F2942">Конус + Цилиндр</text>
+            </g>
+            <!-- Sphere Lamp -->
+            <g transform="translate(305,46)">
+              <circle cx="38" cy="38" r="32" fill="#F9C74F" stroke="#0F2942" stroke-width="1.6"/>
+              <ellipse cx="38" cy="38" rx="32" ry="10" fill="none" stroke="#0F2942" stroke-width="1" stroke-dasharray="3,2"/>
+              <text x="38" y="88" text-anchor="middle" font-size="9.5" font-weight="700" fill="#0F2942">Шар D=0,6м</text>
+            </g>
+          </svg>
+        `,
+        tableHTML: `
+          <div class="data-table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Нысан атауы</th>
+                  <th>Фигура түрі</th>
+                  <th>Негізгі өлшемдері</th>
+                  <th>Мақсаты / Материалы</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><b>Өрмелеу модулі</b></td>
+                  <td>Текше (куб)</td>
+                  <td>Қыры a = 1,5 м</td>
+                  <td>Сыртқы 5 жағы боялады</td>
+                </tr>
+                <tr>
+                  <td><b>Құмсалғыш</b></td>
+                  <td>Параллелепипед</td>
+                  <td>3 м × 2 м × 0,4 м</td>
+                  <td>0,3 м деңгейге дейін құм</td>
+                </tr>
+                <tr>
+                  <td><b>Тірек бағаналар</b></td>
+                  <td>Цилиндр</td>
+                  <td>R = 0,2 м, h = 2,5 м</td>
+                  <td>4 дана тірек бағана</td>
+                </tr>
+                <tr>
+                  <td><b>Мұнара шатыры</b></td>
+                  <td>Конус</td>
+                  <td>d = 2 м, h = 1,2 м</td>
+                  <td>Су өткізбейтін шатыр</td>
+                </tr>
+                <tr>
+                  <td><b>Саябақ шамдары</b></td>
+                  <td>Шар</td>
+                  <td>Диаметрі D = 0,6 м</td>
+                  <td>6 дана жарық плафон</td>
+                </tr>
+              </tbody>
+            </table>
+            <div class="table-note">Ескерту: 1 м² бояуға 0,2 л бояу жұмсалады. 1 м³ құм массасы 1500 кг (1,5 т). π ≈ 3,14.</div>
+          </div>
+        `,
+        tasks: [
+          {
+            num: 1,
+            title: "Кеңістіктегі фигураларды кескіндеу",
+            work: "Жеке жұмыс",
+            pisa: "2-деңгей",
+            subtopic: "Кеңістіктегі фигураларды кескіндеу (көрінетін және көрінбейтін қырлар)",
+            text: "Сәулетшілерге макетті таныстыру үшін өрмелеу модулінің (текшенің) және бақылау мұнарасының (цилиндрдің үстіне орнатылған конустың) техникалық суретін салу қажет.<br>1) Дәптеріңізге қыры a = 1,5 м болатын текшенің кеңістіктік кескінін салыңыз. Көрінетін қырларын тұтас сызықпен, ал көзге көрінбейтін артқы қырларын үзік сызықпен белгілеңіз. Текшенің неше төбесі, неше қыры және неше жағы бар екенін жазыңыз.<br>2) Цилиндр мен оның үстіне табанымен дәл беттестіріліп қойылған конустан тұратын бақылау мұнарасының сызбасын салып, конустың төбесін, биіктігін және табан радиусын көрсетіңіз.",
+            solution: "1) Текше сызбасында 3 көрінбейтін қыр үзік сызықпен көрсетіледі. Текшенің <b>8 төбесі, 12 қыры және 6 жағы</b> бар.<br>2) Цилиндр үстіндегі конустың табан радиусы <b>R = 2 : 2 = 1 м</b>, биіктігі <b>h = 1,2 м</b> екені сызбада белгіленеді.",
+            criteria: "Кеңістіктік фигураларды көрінетін және көрінбейтін сызықтарды сақтай отырып сауатты кескіндейді.",
+            points: "2 балл"
+          },
+          {
+            num: 2,
+            title: "Өрмелеу модулін сырлауға кететін бояу шығыны",
+            work: "Жеке жұмыс",
+            pisa: "3-деңгей",
+            subtopic: "Текшенің бетінің ауданы",
+            text: "1-кестеге сәйкес қыры a = 1,5 м болатын текше пішінді өрмелеу модулі жерге орнатылған. Оның жерге тиіп тұрған төменгі табаны боялмайды, ал қалған барлық сыртқы жақтары ауа райына төзімді арнайы бояумен сырланады.<br>1) Текшенің толық бетінің ауданын (S = 6a²) және боялатын бөлігінің ауданын есептеңіз.<br>2) Егер 1 м² бетті бояуға 0,2 литр бояу кететін болса, осы модульді толық сырлау үшін неше литр бояу сатып алу қажет?",
+            solution: "1) Бір жағының ауданы: S₁ = 1,5² = 2,25 м². Толық бетінің ауданы: S_толық = 6 · 2,25 = <b>13,5 м²</b>.<br>Боялатын 5 жағының ауданы: S_бояу = 5 · 2,25 = <b>11,25 м²</b>.<br>2) Бояу шығыны: 11,25 · 0,2 = <b>2,25 литр</b>.",
+            criteria: "Текшенің толық және боялатын бетінің ауданын есептеп, практикалық шығынды анықтайды.",
+            points: "3 балл"
+          },
+          {
+            num: 3,
+            title: "Құмсалғышқа қажетті құм көлемі мен массасы",
+            work: "Жеке жұмыс",
+            pisa: "3-деңгей",
+            subtopic: "Тікбұрышты параллелепипедтің көлемі",
+            text: "Ойын алаңындағы тікбұрышты параллелепипед пішінді құмсалғыштың ұзындығы 3 м, ені 2 м, ал ернеуінің биіктігі 0,4 м. Қауіпсіздік және тазалық талаптары бойынша құм ернеуінен төгіліп қалмауы үшін оны 0,3 м биіктікке дейін ғана толтыру керек.<br>1) Құмсалғыштың толық ішкі көлемін және ішіне салынатын құмның көлемін (V = a · b · c) табыңыз.<br>2) Егер 1 м³ құмның массасы 1,5 тонна болса, құмсалғышты толтыру үшін неше тонна құм әкелу керек?",
+            solution: "1) Толық көлемі: V_толық = 3 · 2 · 0,4 = <b>2,4 м³</b>. Құм көлемі: V_құм = 3 · 2 · 0,3 = <b>1,8 м³</b>.<br>2) Құм массасы: 1,8 · 1,5 = <b>2,7 тонна</b> (немесе 2 700 кг).",
+            criteria: "Тікбұрышты параллелепипедтің көлем формуласын қолданып, толтырылатын бөліктің көлемі мен массасын табады.",
+            points: "2 балл"
+          },
+          {
+            num: 4,
+            title: "Айналу денелерінің элементтері мен қималарын зерттеу",
+            work: "Топтық жұмыс",
+            pisa: "4-деңгей",
+            subtopic: "Айналу денелері — цилиндр, конус және шар",
+            text: "Топпен бірге 1-кестедегі айналу денелерін (цилиндр, конус, шар) талдап, төмендегі инженерлік сұрақтарға жауап беріңіздер:<br>1) Егер бақылау мұнарасының конус тәрізді шатырын (табан диаметрі d = 2 м, биіктігі h = 1,2 м) тік осі бойымен қақ ортасынан қисақ, қимада қандай жазық фигура пайда болады? Оның табаны мен биіктігі нешеге тең?<br>2) Егер цилиндр тәрізді тірек бағананы (R = 0,2 м, h = 2,5 м) табанына параллель жазықтықпен қисақ және шар пішінді шамды (D = 0,6 м) кез келген жазықтықпен қисақ, қимада қандай фигуралар алынады? Екі қиманың ең үлкен радиустарын салыстырыңыздар.",
+            solution: "1) Конустың осьтік қимасы — <b>теңбүйірлі үшбұрыш</b>. Оның табаны конус диаметріне тең (<b>2 м</b>), биіктігі <b>1,2 м</b>.<br>2) Цилиндр мен шардың жазықтықпен қималарында <b>дөңгелектер</b> пайда болады. Цилиндр табанының радиусы R₁ = 0,2 м, шардың ең үлкен қимасының радиусы R₂ = 0,6 : 2 = 0,3 м. <b>Шар қимасының радиусы үлкен (0,3 м > 0,2 м)</b>.",
+            criteria: "Айналу денелерінің элементтері мен қималарын ажыратады, радиустарын салыстырады.",
+            points: "3 балл"
+          },
+          {
+            num: 5,
+            title: "Сәндік шамдарды тасымалдау жәшігін жобалау",
+            work: "Топтық жұмыс",
+            pisa: "4–5-деңгей",
+            subtopic: "Тікбұрышты параллелепипед, текше және шардың өлшемдерін біріктіріп жобалау",
+            text: "Саябаққа арналған диаметрі D = 0,6 м болатын 6 дана шар пішінді сәндік шамдарды зауыттан мектепке аман-есен жеткізу үшін тікбұрышты параллелепипед пішінді ағаш жәшік жасау керек. Әрбір шар өзара соқтығысып сынбауы үшін олар 2 × 3 түрінде тығыз орналастырылады және жәшіктің қақпағы жабылуы тиіс.<br>1) Топпен ақылдаса отырып, 6 шарды 2 қатарға 3 шардан (2 × 3) бір қабат етіп орналастыруға болатын ең кіші тікбұрышты параллелепипед пішінді жәшіктің ішкі өлшемдерін (ұзындығын, енін, биіктігін) анықтаңыздар.<br>2) Осы жәшіктің ішкі көлемін және жәшікті жасауға кететін фанера тақтайдың (қақпағын қосқандағы толық бетінің) ауданын есептеп, шешімдеріңізді дәлелдеңіздер.",
+            solution: "1) 2 × 3 орналастыруда жәшік өлшемдері:<br>Ұзындығы a = 3 · 0,6 = <b>1,8 м</b>; Ені b = 2 · 0,6 = <b>1,2 м</b>; Биіктігі c = 1 · 0,6 = <b>0,6 м</b>.<br>2) Ішкі көлемі: V = 1,8 · 1,2 · 0,6 = <b>1,296 м³</b>.<br>Толық бетінің ауданы (фанера): S = 2(1,8·1,2 + 1,8·0,6 + 1,2·0,6) = 2(2,16 + 1,08 + 0,72) = 2 · 3,96 = <b>7,92 м²</b>.",
+            criteria: "Шар диаметрлері арқылы параллелепипед өлшемдерін модельдейді, көлемі мен толық бетінің ауданын есептейді.",
+            points: "4 балл"
+          }
+        ]
+      },
+      {
+        id: 12,
+        badge: "ТАҚЫРЫП №12",
+        title: "«Эко-қаптама» шеберханасы және сыйлық қораптарын дайындау",
+        meta: "Математика • 6-сынып (11–12 жас)",
+        workType: "Жеке (1–3) және топтық (4–5) жұмыс",
+        context: "6-сынып оқушылары мектептегі «Жас кәсіпкер және дизайнер» жәрмеңкесіне дайындалуда. Олар экологиялық таза картоннан әртүрлі кеңістіктік пішіндегі сыйлық қораптарын (жазба арқылы) және тасымалдау жәшіктерін құрастырып, картон шығыны мен сыйымдылығын салыстырды.",
+        coveredTopics: [
+          "Кеңістіктік фигуралар және олардың элементтері (жақ, қыр, төбе)",
+          "Текшенің жазбасы (11 түрлі жазба және қарама-қарсы жақтар)",
+          "Тікбұрышты параллелепипедтің көлемі мен бетінің ауданы",
+          "Фигураларды салыстыру (меншікті бет ауданы S/V) және нақты өлшеу"
+        ],
+        keyFacts: [
+          "Өлшем бірліктері: 1 дм² = 100 см², 1 л = 1 000 см³",
+          "Қырлар қосындысы формуласы: L = 4(a + b + c)",
+          "Контейнер (40 × 30 × 20 см) ішіне 16 дана «Кітап» қорабы сияды"
+        ],
+        pisaFocus: [
+          "Текше жазбасында қарама-қарсы беттерді ойша құрастыру",
+          "Бірдей көлемдегі (1000 см³) қораптардың картон шығынын салыстыру",
+          "Оқулықты сызғышпен өлшеп, практикалық шешім қабылдау"
+        ],
+        pins: [
+          { x: "26%", y: "28%", label: "Текше жазбасы (6 шаршы)" },
+          { x: "72%", y: "26%", label: "Қарама-қарсы жақтар: 1 ↔ 6" },
+          { x: "72%", y: "74%", label: "Контейнер: 40×30×20 см" }
+        ],
+        svg: `
+          <svg viewBox="0 0 420 180" xmlns="http://www.w3.org/2000/svg">
+            <rect width="420" height="180" fill="#FAF6F0" rx="8"/>
+            <!-- Cube Net (1-4-1 Cross) -->
+            <g transform="translate(55,22)">
+              <rect x="34" y="0" width="34" height="34" fill="#F4A261" stroke="#0F2942" stroke-width="1.5"/>
+              <text x="51" y="21" text-anchor="middle" font-size="11" font-weight="800" fill="#0F2942">6</text>
+              <rect x="0" y="34" width="34" height="34" fill="#E9C46A" stroke="#0F2942" stroke-width="1.5"/>
+              <rect x="34" y="34" width="34" height="34" fill="#FFFFFF" stroke="#0F2942" stroke-width="1.5"/>
+              <rect x="68" y="34" width="34" height="34" fill="#E9C46A" stroke="#0F2942" stroke-width="1.5"/>
+              <rect x="102" y="34" width="34" height="34" fill="#E9C46A" stroke="#0F2942" stroke-width="1.5"/>
+              <rect x="34" y="68" width="34" height="34" fill="#2A9D8F" stroke="#0F2942" stroke-width="1.5"/>
+              <text x="51" y="89" text-anchor="middle" font-size="11" font-weight="800" fill="#FFFFFF">1</text>
+              <text x="68" y="122" text-anchor="middle" font-size="9.5" font-weight="700" fill="#0F2942">Текшенің жазбасы (a=10 см)</text>
+            </g>
+            <!-- 3D Box Container -->
+            <g transform="translate(245,42)">
+              <rect x="0" y="22" width="90" height="54" fill="#D4A373" stroke="#0F2942" stroke-width="1.6"/>
+              <polygon points="0,22 28,4 118,4 90,22" fill="#E6CCB2" stroke="#0F2942" stroke-width="1.6"/>
+              <polygon points="90,22 118,4 118,58 90,76" fill="#B08968" stroke="#0F2942" stroke-width="1.6"/>
+              <text x="58" y="96" text-anchor="middle" font-size="9.5" font-weight="700" fill="#0F2942">Контейнер 40×30×20 см</text>
+            </g>
+          </svg>
+        `,
+        tableHTML: `
+          <div class="data-table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Қаптама атауы</th>
+                  <th>Фигура түрі</th>
+                  <th>Өлшемдері (см)</th>
+                  <th>Құрастыру ерекшелігі</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><b>«Шамшырақ»</b></td>
+                  <td>Текше (куб)</td>
+                  <td>Қыры a = 10 см</td>
+                  <td>6 шаршылы жазбадан бүктеледі</td>
+                </tr>
+                <tr>
+                  <td><b>«Кітап» қорабы</b></td>
+                  <td>Параллелепипед</td>
+                  <td>20 × 15 × 5 см</td>
+                  <td>Қақпағы бар толық жабық қорап</td>
+                </tr>
+                <tr>
+                  <td><b>«Органайзер»</b></td>
+                  <td>Параллелепипед</td>
+                  <td>25 × 12 × 10 см</td>
+                  <td>Үсті ашық (тек 5 жағы бар)</td>
+                </tr>
+                <tr>
+                  <td><b>Контейнер</b></td>
+                  <td>Параллелепипед</td>
+                  <td>40 × 30 × 20 см</td>
+                  <td>Кіші қораптарды тығыз салуға</td>
+                </tr>
+              </tbody>
+            </table>
+            <div class="table-note">Ескерту: Желімдеу тілшелері есепке алынбайды. 1 дм² = 100 см², 1 л = 1 000 см³.</div>
+          </div>
+        `,
+        tasks: [
+          {
+            num: 1,
+            title: "Кеңістіктік фигуралар және олардың элементтері",
+            work: "Жеке жұмыс",
+            pisa: "2-деңгей",
+            subtopic: "Кеңістіктік фигуралар және олардың элементтері",
+            text: "Шеберхана сөресіндегі геометриялық үлгілердің ішінен оқушыларға көпжақтар мен айналу денелерін ажыратып, кестедегі қораптардың элементтерін тексеру тапсырылды.<br>1) «Шамшырақ» қорабы (текше) мен «Кітап» қорабының (тікбұрышты параллелепипед) ұқсастықтары мен айырмашылықтарын атаңыз. Олардың әрқайсысында неше жақ, неше қыр және неше төбе бар?<br>2) Егер 1-кестедегі 4 қаптаманың ішінен қырларының ұзындықтарының қосындысы ең кіші болатын қорапты таңдау керек болса, қайсысын таңдар едіңіз? Есептеу арқылы көрсетіңіз (L = 4(a + b + c)).",
+            solution: "1) Ұқсастығы: екеуінде де <b>6 жақ, 12 қыр, 8 төбе</b> бар. Айырмашылығы: текшенің барлық жақтары — тең шаршылар (қырлары тең), ал параллелепипедтің жақтары — тіктөртбұрыштар.<br>2) Қырлар қосындысы:<br>• <b>Шамшырақ: 12 · 10 = 120 см (ең кішісі)</b>;<br>• Кітап: 4(20 + 15 + 5) = 160 см;<br>• Органайзер: 4(25 + 12 + 10) = 188 см;<br>• Контейнер: 4(40 + 30 + 20) = 360 см.",
+            criteria: "Кеңістіктік фигуралардың элементтерін ажыратады және қырларының ұзындықтарының қосындысын есептейді.",
+            points: "2 балл"
+          },
+          {
+            num: 2,
+            title: "Текшенің жазбасын сызу және талдау",
+            work: "Жеке жұмыс",
+            pisa: "3-деңгей",
+            subtopic: "Текшенің жазбасы",
+            text: "Дизайнерлер «Шамшырақ» қорабын (қыры a = 10 см текше) жасау үшін картон парағына «Т» әрпі тәрізді (немесе айқыш тәрізді) 6 шаршыдан тұратын жазба сызды.<br>1) Дәптеріңізге әр шаршысының қабырғасы 2 торкөзге тең болатын текшенің 2 түрлі дұрыс жазбасын салыңыз.<br>2) Егер осы жазбаның төменгі табанына «1» санын, ал оған қарама-қарсы жатқан жоғарғы қақпағына «6» санын жазу керек болса, салған жазбаңызда «1» және «6» сандары қай шаршыларға орналасатынын белгілеңіз. Бүктегенде олардың қарама-қарсы жақтар болатынын түсіндіріңіз.",
+            solution: "1) Текшенің 11 түрлі жазбасының кез келген 2 дұрыс нұсқасы сызылады (мысалы, «1-4-1» түріндегі айқыш жазба).<br>2) Жазбаны бүктегенде арасында бір шаршы қалдырып орналасқан жақтар <b>қарама-қарсы беттерді</b> құрайды (ортақ қабырғасы болмайды).",
+            criteria: "Текшенің жазбасын дұрыс сызады және қарама-қарсы жақтарын кеңістіктік елестету арқылы анықтайды.",
+            points: "3 балл"
+          },
+          {
+            num: 3,
+            title: "«Органайзер» жәшігіне кететін картон мен сыйымдылық",
+            work: "Жеке жұмыс",
+            pisa: "3-деңгей",
+            subtopic: "Тікбұрышты параллелепипедтің бетінің ауданы мен көлемі",
+            text: "Оқушылар 1-кестедегі «Органайзер» жәшігін (өлшемдері: 25 см × 12 см × 10 см, үсті ашық) жасау үшін түрлі-түсті картон сатып алмақшы.<br>1) Жәшіктің үстіңгі қақпағы жоқ екенін ескеріп, оны жасауға жұмсалатын картонның ауданын (5 жағының аудандарының қосындысын) см² және дм² есебімен табыңыз.<br>2) Осы органайзердің ішкі көлемі неше см³ (және неше литр) болады?",
+            solution: "1) Ауданы (5 жағы): S = 25·12 + 2·(25·10) + 2·(12·10) = 300 + 500 + 240 = <b>1 040 см² = 10,4 дм²</b>.<br>2) Көлемі: V = 25 · 12 · 10 = <b>3 000 см³ = 3 литр</b>.",
+            criteria: "Қақпағы жоқ параллелепипедтің бетінің ауданы мен көлемін тауып, өлшем бірліктерін түрлендіреді.",
+            points: "3 балл"
+          },
+          {
+            num: 4,
+            title: "Қораптардың көлемдері мен бетінің аудандарын салыстыру",
+            work: "Топтық жұмыс",
+            pisa: "4-деңгей",
+            subtopic: "Фигураларды салыстыру (көлемдері мен бетінің аудандарын талдау)",
+            text: "Топ мүшелері «Шамшырақ» (10 × 10 × 10 см), «Кітап» (20 × 15 × 5 см) және «Органайзер» (25 × 12 × 10 см) қораптарының тиімділігін салыстыруда.<br>1) Үш қораптың көлемдерін есептеп, өсу ретімен орналастырыңыздар. Көлемдері тең болатын қораптар бар ма?<br>2) Қай қорапқа картон (толық бетінің ауданы бойынша, 6 жағын есептегенде) көбірек жұмсалады? Ал 1 см³ көлемге шаққандағы (меншікті) бет ауданы қай қорапта ең үлкен екенін салыстырып, мұның себебін геометриялық тұрғыдан түсіндіріңіздер.",
+            solution: "1) Көлемдері: V₁ (Шамшырақ) = 1000 см³, V₂ (Кітап) = 1500 см³, V₃ (Органайзер) = 3000 см³. Өсу реті: <b>1000 см³ < 1500 см³ < 3000 см³</b> (тең көлемді қораптар жоқ).<br>2) Толық бетінің ауданы (6 жағы): S₁ = 600 см², S₂ = 2(300 + 100 + 75) = 950 см², S₃ = 2(300 + 250 + 120) = <b>1 340 см² («Органайзер» қорабына көбірек картон жұмсалады)</b>.<br>Меншікті бет ауданы (S/V): «Шамшырақ» — 0,60 см⁻¹, <b>«Кітап» — 0,63 см⁻¹ (ең үлкен, себебі жалпақ пішінді)</b>, «Органайзер» — 0,45 см⁻¹.",
+            criteria: "Фигуралардың көлемдері мен бетінің аудандарын салыстырады және геометриялық себебін түсіндіреді.",
+            points: "3 балл"
+          },
+          {
+            num: 5,
+            title: "Практикалық өлшеу және контейнерге орауды оңтайландыру",
+            work: "Топтық жұмыс",
+            pisa: "4–5-деңгей",
+            subtopic: "Практикалық өлшеу және кеңістіктік орналастыру",
+            text: "Жәрмеңкеге дайын болған «Шамшырақ» (10 × 10 × 10 см) және «Кітап» (20 × 15 × 5 см) қораптарын тасымалдау контейнеріне (40 × 30 × 20 см) салып апару керек.<br>1) Практикалық өлшеу тапсырмасы: Сызғышты пайдаланып, өз математика оқулығыңыздың (немесе дәптеріңіздің) ұзындығын, енін және қалыңдығын миллиметрге дейінгі дәлдікпен өлшеп жазыңыз. Оқулығыңыз «Кітап» қорабына (20 × 15 × 5 см) сия ма, әлде сыймай ма? Жауабыңызды өлшемдерді салыстыру арқылы дәлелдеңіз.<br>2) Топпен бірге есептеңіздер: тасымалдау контейнерінің (40 × 30 × 20 см) ішіне бос орын қалдырмай ең көп дегенде неше дана «Кітап» қорабын (20 × 15 × 5 см) сыйғызуға болады? Оларды контейнер ішінде қалай орналастыру тиімді?",
+            solution: "1) 6-сынып математика оқулығының нақты өлшемі шамамен 21,5 см × 14,5 см × 1,5 см (215 мм × 145 мм × 15 мм). Ұзындығы 21,5 см > 20 см болғандықтан, <b>«Кітап» қорабына сыймайды</b>.<br>2) Контейнер көлемі: V_к = 40 · 30 · 20 = 24 000 см³. «Кітап» қорабы: V₂ = 1 500 см³.<br>Саны: 24 000 : 1500 = <b>16 дана</b>. (Ұзындығына 40 : 20 = 2, еніне 30 : 15 = 2, биіктігіне 20 : 5 = 4 қатар ⇒ 2 · 2 · 4 = 16 қорап тығыз сияды).",
+            criteria: "Нақты затты дәл өлшейді, өлшемдерді салыстырады және контейнерге қораптарды тығыз орналастыру санын есептейді.",
+            points: "3 балл"
+          }
+        ]
+      }
+    ];
+
+    // =========================================================================
+    // 2. BUILD 3D SHEETS (FRONT & BACK FACES)
+    // =========================================================================
+    const bookEl = document.getElementById('book');
+    const sheets = [];
+    let currentSheet = 0; // 0 = Closed Front Cover, 1 = TOC spread, 2..13 = Topics 1..12, 14 = Summary & Back Cover
+    let mobilePageIndex = 0; // For < 900px single-page mode
+    let soundEnabled = true;
+    let audioCtx = null;
+
+    function createSheetElement(frontHTML, backHTML, index) {
+      const sheet = document.createElement('div');
+      sheet.className = 'sheet';
+      sheet.dataset.index = index;
+      sheet.style.zIndex = 100 - index;
+
+      const front = document.createElement('div');
+      front.className = 'page-face page-front';
+      front.innerHTML = frontHTML;
+
+      const back = document.createElement('div');
+      back.className = 'page-face page-back';
+      back.innerHTML = backHTML;
+
+      sheet.appendChild(front);
+      sheet.appendChild(back);
+      bookEl.appendChild(sheet);
+      sheets.push(sheet);
+    }
+
+    function buildBook() {
+      // --- SHEET 0: FRONT COVER (Front) + TOC PART 1 (Back) ---
+      const frontCoverHTML = `
+        <div class="cover-front" style="height:100%; display:flex; flex-direction:column;">
+          <div class="cover-spine-strip"></div>
+          <div style="margin-left:20px; display:flex; justify-content:space-between; align-items:center;">
+            <span style="background:rgba(245, 158, 11, 0.2); border:1.5px solid #f59e0b; color:#fef3c7; padding:4px 12px; border-radius:99px; font-size:11px; font-weight:800; letter-spacing:0.06em;">
+              PISA ФОРМАТЫНДАҒЫ ОҚУ ҚҰРАЛЫ
+            </span>
+            <span style="font-size:12px; color:#bfdbfe; font-weight:700;">3D ФЛИПБУК</span>
+          </div>
+
+          <div style="margin-left:20px; margin-top:16px;">
+            <div style="font-size:13px; letter-spacing:0.14em; color:#fcd34d; font-weight:800; margin-bottom:6px;">
+              ЖАЛПЫ БІЛІМ БЕРЕТІН МЕКТЕПТЕРГЕ АРНАЛҒАН
+            </div>
+            <h1 style="font-size:clamp(28px, 3.2vw, 44px); font-weight:800; line-height:1.1; letter-spacing:-0.02em; color:#ffffff; text-shadow:0 2px 10px rgba(15,23,42,0.4);">
+              МАТЕМАТИКА<br>
+              <span style="color:#fbbf24;">6-СЫНЫП</span>
+            </h1>
+            <div style="width:76px; height:4px; background:#ea580c; border-radius:2px; margin:16px 0;"></div>
+            <p style="font-size:clamp(14px, 1.3vw, 17px); line-height:1.45; color:#e2e8f0; font-weight:600; max-width:440px;">
+              Функционалдық сауаттылықты дамытуға арналған тапсырмалар жинағы
+            </p>
+          </div>
+
+          <!-- Decorative Geometric Emblem -->
+          <div style="margin-left:20px; display:flex; align-items:center; gap:14px; background:rgba(15, 23, 42, 0.45); border:1.5px solid rgba(96, 165, 250, 0.45); padding:12px 16px; border-radius:12px;">
+            <svg width="52" height="52" viewBox="0 0 60 60">
+              <circle cx="30" cy="30" r="26" fill="none" stroke="#f59e0b" stroke-width="2" stroke-dasharray="4,2"/>
+              <polygon points="30,8 50,44 10,44" fill="none" stroke="#93c5fd" stroke-width="2.2"/>
+              <circle cx="30" cy="32" r="9" fill="rgba(234,88,12,0.4)" stroke="#ffffff" stroke-width="1.5"/>
+            </svg>
+            <div style="font-size:12px; line-height:1.4; color:#e2e8f0;">
+              <strong style="color:#fcd34d; display:block;">12 кешенді өмірлік мәнмәтін • 60 PISA есебі</strong>
+              Интерактивті сызбалар, бағалау критерийлері және өзін-өзі тексеру кілті
+            </div>
+          </div>
+
+          <div style="margin-left:20px; display:flex; justify-content:space-between; align-items:flex-end; gap:12px; flex-wrap:wrap;">
+            <div>
+              <div style="font-size:10.5px; color:#93c5fd; text-transform:uppercase; letter-spacing:0.06em; font-weight:700;">Құрастырушы автор:</div>
+              <div style="font-family:'Montserrat',sans-serif; font-size:14.5px; font-weight:800; color:#fef3c7; margin-top:2px;">
+                Маканова Венера Жанабаевна
+              </div>
+            </div>
+            <button onclick="flipNext()" style="background:linear-gradient(135deg, #ea580c 0%, #f97316 100%); color:#ffffff; border:2px solid #fed7aa; padding:11px 20px; border-radius:10px; font-family:'Montserrat',sans-serif; font-weight:800; font-size:13px; cursor:pointer; box-shadow:0 8px 20px rgba(15,23,42,0.35); display:inline-flex; align-items:center; gap:8px;">
+              <span>Кітапты ашу</span>
+              <span>➔</span>
+            </button>
+          </div>
+        </div>
+      `;
+
+      const tocLeftHTML = `
+        <div class="page-inner">
+          <div class="editorial-header">
+            <div class="badge-group">
+              <span class="badge-section">МАЗМҰНЫ</span>
+              <span class="meta-subject">Математика • 6-сынып</span>
+            </div>
+            <span class="page-num-pill">1-бөлім (№1 – №6)</span>
+          </div>
+          <h2 class="topic-title">PISA форматындағы функционалдық сауаттылық тапсырмалары</h2>
+          <p style="font-size:12px; color:var(--text-muted); line-height:1.4;">
+            Кез келген тақырыпты басу арқылы кітаптың сәйкес бетіне 3D парақтау анимациясымен бірден өтуге болады.
+          </p>
+          <div class="toc-grid">
+            ${TOPICS_DATA.slice(0, 6).map((t, i) => `
+              <button class="toc-item" onclick="goToSheet(${i + 2})">
+                <span class="toc-num">${t.id}</span>
+                <div class="toc-text">
+                  <div class="toc-title">${t.title}</div>
+                  <div class="toc-sub">${t.coveredTopics[0]}</div>
+                </div>
+                <span class="toc-page">${(i + 1) * 2}–${(i + 1) * 2 + 1} бет</span>
+              </button>
+            `).join('')}
+          </div>
+        </div>
+        <div class="corner-flip corner-prev" onclick="flipPrev()" title="Алдыңғы бет">❮</div>
+      `;
+
+      createSheetElement(frontCoverHTML, tocLeftHTML, 0);
+
+      // --- INTERMEDIATE SHEETS: Right page of Sheet k + Left page of Sheet k+1 ---
+      // Sheet 1 Front = TOC Part 2 (№7 - №12)
+      const tocRightHTML = `
+        <div class="page-inner">
+          <div class="editorial-header">
+            <div class="badge-group">
+              <span class="badge-section" style="background:var(--navy);">МАЗМҰНЫ</span>
+              <span class="meta-subject">Жалғасы • Құрастырушы: Маканова В.Ж.</span>
+            </div>
+            <span class="page-num-pill">2-бөлім (№7 – №12)</span>
+          </div>
+          <div class="toc-grid" style="margin-top:2px;">
+            ${TOPICS_DATA.slice(6, 12).map((t, i) => `
+              <button class="toc-item" onclick="goToSheet(${i + 8})">
+                <span class="toc-num">${t.id}</span>
+                <div class="toc-text">
+                  <div class="toc-title">${t.title}</div>
+                  <div class="toc-sub">${t.coveredTopics[0]}</div>
+                </div>
+                <span class="toc-page">${(i + 7) * 2}–${(i + 7) * 2 + 1} бет</span>
+              </button>
+            `).join('')}
+          </div>
+          <div style="margin-top:auto; background:#FFFFFF; border:1px solid var(--border-soft); border-left:4px solid var(--gold); border-radius:10px; padding:10px 12px; display:flex; justify-content:space-between; align-items:center; gap:10px;">
+            <div>
+              <div style="font-weight:700; font-size:12px; color:var(--navy-dark);">★ Мұғалімге арналған жауаптар және PISA бағалау критерийлері</div>
+              <div style="font-size:11px; color:var(--text-muted); margin-top:2px;">Әр тапсырманың астындағы «Шешуі және критерий» батырмасы арқылы қолжетімді.</div>
+            </div>
+            <button class="btn-solution" onclick="goToSheet(14)">Анықтамалық ➔</button>
+          </div>
+        </div>
+        <div class="corner-flip corner-next" onclick="flipNext()" title="Келесі бет">❯</div>
+      `;
+
+      // Now pair each Topic's Left Page with the previous spread's Right Page!
+      let pendingFrontHTML = tocRightHTML;
+
+      TOPICS_DATA.forEach((topic, idx) => {
+        const leftPageNum = (idx + 1) * 2;
+        const rightPageNum = leftPageNum + 1;
+
+        const topicLeftHTML = `
+          <div class="page-inner">
+            <div class="editorial-header">
+              <div class="badge-group">
+                <span class="badge-section">${topic.badge}</span>
+                <span class="meta-subject">${topic.meta}</span>
+              </div>
+              <span class="page-num-pill">${leftPageNum}-бет</span>
+            </div>
+
+            <h2 class="topic-title">${topic.title}</h2>
+            <p class="context-lead">${topic.context}</p>
+
+            <!-- Infographic Diagram with Callout Pins -->
+            <div class="visual-stage">
+              ${topic.svg}
+              ${topic.pins.map(p => `
+                <div class="callout-pin" style="left:${p.x}; top:${p.y}; transform:translate(-50%, -50%);" onclick="showToast('${p.label}')">
+                  <span class="callout-dot"></span>
+                  <span>${p.label}</span>
+                </div>
+              `).join('')}
+            </div>
+
+            <!-- 3 Bottom Infographic Cards -->
+            <div class="info-cards-grid">
+              <div class="info-card">
+                <div class="info-card-head">
+                  <span class="info-icon icon-blue">📘</span>
+                  <span>Қамтылатын тақырыптар</span>
+                </div>
+                <ul class="info-list">
+                  ${topic.coveredTopics.map((item, i) => `
+                    <li><span class="num-pill">${i + 1}</span><span>${item}</span></li>
+                  `).join('')}
+                </ul>
+              </div>
+
+              <div class="info-card">
+                <div class="info-card-head">
+                  <span class="info-icon icon-coral">📍</span>
+                  <span>Негізгі деректер</span>
+                </div>
+                <ul class="info-list">
+                  ${topic.keyFacts.map((item, i) => `
+                    <li><span class="num-pill coral">${i + 1}</span><span>${item}</span></li>
+                  `).join('')}
+                </ul>
+              </div>
+
+              <div class="info-card">
+                <div class="info-card-head">
+                  <span class="info-icon icon-teal">🎯</span>
+                  <span>PISA бағдары</span>
+                </div>
+                <ul class="info-list">
+                  ${topic.pisaFocus.map((item, i) => `
+                    <li><span class="num-pill">${i + 1}</span><span>${item}</span></li>
+                  `).join('')}
+                </ul>
+              </div>
+            </div>
+          </div>
+          <div class="corner-flip corner-prev" onclick="flipPrev()" title="Алдыңғы бет">❮</div>
+        `;
+
+        // Create sheet combining previous right page (front) and current topic left page (back)
+        createSheetElement(pendingFrontHTML, topicLeftHTML, idx + 1);
+
+        // Prepare current topic right page (front of next sheet)
+        pendingFrontHTML = `
+          <div class="page-inner">
+            <div class="editorial-header">
+              <div class="badge-group">
+                <span class="badge-section" style="background:var(--navy-mid);">ТАПСЫРМАЛАР</span>
+                <span class="meta-subject">${topic.workType}</span>
+              </div>
+              <span class="page-num-pill">${rightPageNum}-бет</span>
+            </div>
+
+            ${topic.tableHTML ? topic.tableHTML : ''}
+
+            <div class="tasks-container">
+              ${topic.tasks.map(task => {
+                const solId = `sol-${topic.id}-${task.num}`;
+                const isGroup = task.work.toLowerCase().includes('топтық');
+                return `
+                  <div class="task-card">
+                    <div class="task-top">
+                      <div class="task-title-row">
+                        <span class="task-num">${task.num}-тапсырма</span>
+                        <span class="task-name">${task.title}</span>
+                      </div>
+                      <div class="task-tags">
+                        <span class="tag-work ${isGroup ? 'group' : ''}">${task.work}</span>
+                        <span class="tag-pisa">PISA • ${task.pisa}</span>
+                      </div>
+                    </div>
+                    <div class="task-subtopic">Тақырып: ${task.subtopic}</div>
+                    <div class="task-body">${task.text}</div>
+                    <div class="task-actions">
+                      <input type="text" class="student-input" placeholder="Жауабыңызды жазып тексеріңіз..." />
+                      <button class="btn-solution" onclick="toggleSolution('${solId}', this)">
+                        <span>👁 Шешуі және критерий</span>
+                      </button>
+                    </div>
+                    <div class="solution-box" id="${solId}">
+                      <div><strong>Дұрыс шешу жолы және жауабы:</strong><br>${task.solution}</div>
+                      <div class="solution-meta">
+                        <span><strong>Критерий:</strong> ${task.criteria}</span>
+                        <span style="background:#0F2942; color:#FFFFFF; padding:1px 7px; border-radius:4px; font-weight:700;">Бағалау: ${task.points}</span>
+                      </div>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+          <div class="corner-flip corner-next" onclick="flipNext()" title="Келесі бет">❯</div>
+        `;
+      });
+
+      // --- SHEET 13: Topic 12 Right Page (Front) + Teacher's Summary Left Page (Back) ---
+      const teacherLeftHTML = `
+        <div class="page-inner">
+          <div class="editorial-header">
+            <div class="badge-group">
+              <span class="badge-section" style="background:linear-gradient(135deg, #f59e0b 0%, #ea580c 100%); color:#ffffff; text-shadow:none;">МҰҒАЛІМГЕ</span>
+              <span class="meta-subject">Бағалау шкаласы және PISA деңгейлері</span>
+            </div>
+            <span class="page-num-pill">26-бет</span>
+          </div>
+
+          <h2 class="topic-title">PISA форматындағы бағалау критерийлері мен ұпай кестесі</h2>
+          <p class="context-lead">
+            Жинақтағы әрбір тақырып 5 тапсырмадан (жалпы 12–14 балл) тұрады және оқушылардың математикалық сауаттылығының 3 негізгі үдерісін: <strong>жағдаятты математикалық тілге аудару (Формулировка)</strong>, <strong>математикалық рәсімдерді қолдану</strong> және <strong>нәтижелерді интерпретациялау мен сыни бағалауды</strong> дамытады.
+          </p>
+
+          <div class="data-table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>№</th>
+                  <th>Тақырып атауы</th>
+                  <th>Тапсырма саны</th>
+                  <th>Жоғары балл</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${TOPICS_DATA.map(t => {
+                  const totalPts = t.tasks.reduce((acc, item) => acc + parseInt(item.points), 0);
+                  return `
+                    <tr style="cursor:pointer;" onclick="goToSheet(${t.id + 1})">
+                      <td><b>№${t.id}</b></td>
+                      <td>${t.title}</td>
+                      <td>5 тапсырма</td>
+                      <td><b>${totalPts} балл</b></td>
+                    </tr>
+                  `;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div class="corner-flip corner-prev" onclick="flipPrev()" title="Алдыңғы бет">❮</div>
+      `;
+
+      createSheetElement(pendingFrontHTML, teacherLeftHTML, 13);
+
+      // --- SHEET 14: Teacher's Quick Answer Navigator (Front) + Hardcover Back (Back) ---
+      const teacherRightHTML = `
+        <div class="page-inner">
+          <div class="editorial-header">
+            <div class="badge-group">
+              <span class="badge-section">ЖАУАПТАР КІЛТІ</span>
+              <span class="meta-subject">Жылдам тексеру және интерактивті басқару</span>
+            </div>
+            <span class="page-num-pill">27-бет</span>
+          </div>
+
+          <h2 class="topic-title">Барлық 60 тапсырманың шешуін бір батырмамен ашу</h2>
+          <p style="font-size:12px; color:var(--text-muted); line-height:1.45;">
+            Сабақ барысында оқушылар өз бетінше орындап болған соң, мұғалім төмендегі батырма арқылы барлық тақырыптардағы шешу жолдары мен PISA бағалау критерийлерін бір мезетте аша немесе жаба алады.
+          </p>
+
+          <div style="display:flex; gap:10px; flex-wrap:wrap;">
+            <button class="btn-solution" style="padding:10px 16px; font-size:12px;" onclick="toggleAllSolutions(true)">
+              <span>🔓 Барлық 60 жауапты ашу</span>
+            </button>
+            <button class="btn-solution" style="padding:10px 16px; font-size:12px; background:#fff7ed; color:#c2410c; border-color:#ea580c;" onclick="toggleAllSolutions(false)">
+              <span>🔒 Барлық жауаптарды жасыру</span>
+            </button>
+          </div>
+
+          <div class="info-card" style="margin-top:6px; background:#eff6ff; border-color:#93c5fd;">
+            <div class="info-card-head">
+              <span class="info-icon icon-blue">📊</span>
+              <span>Оқу жетістігін бағалау шкаласы (бір тақырып бойынша)</span>
+            </div>
+            <ul class="info-list" style="font-size:11.5px; gap:6px;">
+              <li><span class="num-pill">1</span><span><strong>11–14 балл (85%–100%):</strong> Жоғары деңгей (PISA 4–5 деңгей) — күрделі модельдер құрады, қате тұжырымдарды дәлелдейді.</span></li>
+              <li><span class="num-pill">2</span><span><strong>8–10 балл (65%–84%):</strong> Жақсы деңгей (PISA 3 деңгей) — формулалар мен теңдеу/теңсіздіктерді дұрыс қолданады.</span></li>
+              <li><span class="num-pill">3</span><span><strong>5–7 балл (40%–64%):</strong> Базалық деңгей (PISA 2 деңгей) — қарапайым есептеулер мен пропорцияларды орындайды.</span></li>
+            </ul>
+          </div>
+
+          <div style="margin-top:auto; text-align:center; padding:10px; background:#eff6ff; border:1px solid #93c5fd; border-radius:10px; font-size:11.5px; font-weight:700; color:#1e3a8a;">
+            Кітапты жабу үшін оң жақ бұрышты басыңыз ➔
+          </div>
+        </div>
+        <div class="corner-flip corner-next" onclick="flipNext()" title="Кітапты жабу">❯</div>
+      `;
+
+      const backCoverHTML = `
+        <div class="cover-back-hard" style="height:100%; display:flex; flex-direction:column;">
+          <div style="background:rgba(15, 23, 42, 0.45); border:2px solid #f59e0b; border-radius:14px; padding:28px; max-width:400px; width:100%;">
+            <div style="font-size:11px; letter-spacing:0.12em; color:#fcd34d; font-weight:800;">МАТЕМАТИКА • 6-СЫНЫП</div>
+            <h2 style="font-size:22px; color:#ffffff; margin:10px 0;">Функционалдық сауаттылық жинағы</h2>
+            <div style="width:54px; height:3.5px; background:#ea580c; margin:12px auto;"></div>
+            <p style="font-size:12.5px; color:#e2e8f0; line-height:1.5; margin-bottom:18px;">
+              Құрастырушы: <strong style="color:#fcd34d;">Маканова Венера Жанабаевна</strong><br>
+              12 тақырып • 60 PISA тапсырмасы • 3D Интерактивті нұсқа
+            </p>
+            <button onclick="goToSheet(0)" style="background:linear-gradient(135deg, #ea580c 0%, #f97316 100%); color:#ffffff; border:2px solid #fed7aa; padding:10px 20px; border-radius:9px; font-family:'Montserrat',sans-serif; font-weight:800; font-size:12.5px; cursor:pointer;">
+              ↺ Басына қайту (Мұқаба)
+            </button>
+          </div>
+        </div>
+      `;
+
+      createSheetElement(teacherRightHTML, backCoverHTML, 14);
+
+      // Populate Quick TOC Modal
+      const modalList = document.getElementById('modal-toc-list');
+      modalList.innerHTML = `
+        <button class="toc-item" onclick="goToSheet(0); toggleTocModal(false);">
+          <span class="toc-num" style="background:#ea580c; color:#ffffff;">📘</span>
+          <div class="toc-text">
+            <div class="toc-title">Кітап мұқабасы</div>
+            <div class="toc-sub">Математика • 6-сынып (Маканова В.Ж.)</div>
+          </div>
+          <span class="toc-page">Мұқаба</span>
+        </button>
+        <button class="toc-item" onclick="goToSheet(1); toggleTocModal(false);">
+          <span class="toc-num" style="background:var(--navy-mid);">☰</span>
+          <div class="toc-text">
+            <div class="toc-title">Мазмұны</div>
+            <div class="toc-sub">Барлық 12 тақырыптың тізімі</div>
+          </div>
+          <span class="toc-page">1-бет</span>
+        </button>
+        ${TOPICS_DATA.map(t => `
+          <button class="toc-item" onclick="goToSheet(${t.id + 1}); toggleTocModal(false);">
+            <span class="toc-num">${t.id}</span>
+            <div class="toc-text">
+              <div class="toc-title">${t.title}</div>
+              <div class="toc-sub">${t.coveredTopics[0]}</div>
+            </div>
+            <span class="toc-page">${t.id * 2}–${t.id * 2 + 1} бет</span>
+          </button>
+        `).join('')}
+        <button class="toc-item" onclick="goToSheet(14); toggleTocModal(false);">
+          <span class="toc-num" style="background:var(--gold); color:#0F2942;">★</span>
+          <div class="toc-text">
+            <div class="toc-title">Мұғалімге арналған жауаптар мен бағалау шкаласы</div>
+            <div class="toc-sub">PISA деңгейлері және балл жүйесі</div>
+          </div>
+          <span class="toc-page">26–27 бет</span>
+        </button>
+      `;
+    }
+
+    // =========================================================================
+    // 3. 3D FLIP MECHANICS, RESPONSIVE MOBILE MODE & WEB AUDIO SOUND
+    // =========================================================================
+    function playPageFlipSound() {
+      if (!soundEnabled) return;
+      try {
+        if (!audioCtx) {
+          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        if (audioCtx.state === 'suspended') {
+          audioCtx.resume();
+        }
+        const duration = 0.28;
+        const bufferSize = audioCtx.sampleRate * duration;
+        const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) {
+          const env = Math.sin((i / bufferSize) * Math.PI);
+          data[i] = (Math.random() * 2 - 1) * env * 0.22;
+        }
+        const noise = audioCtx.createBufferSource();
+        noise.buffer = buffer;
+
+        const filter = audioCtx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.setValueAtTime(900, audioCtx.currentTime);
+        filter.frequency.exponentialRampToValueAtTime(2400, audioCtx.currentTime + duration);
+        filter.Q.value = 1.4;
+
+        noise.connect(filter);
+        filter.connect(audioCtx.destination);
+        noise.start();
+      } catch (e) {
+        // Ignore audio block if not interacted yet
+      }
+    }
+
+    function updateBookState() {
+      const totalSheets = sheets.length; // 15 sheets (0..14)
+      const isMobile = window.innerWidth <= 900;
+
+      // Desktop 3D Flip Logic
+      sheets.forEach((sheet, idx) => {
+        if (idx < currentSheet) {
+          sheet.classList.add('flipped');
+          sheet.style.zIndex = 100 + idx;
+        } else {
+          sheet.classList.remove('flipped');
+          sheet.style.zIndex = 100 - idx;
+        }
+      });
+
+      // Center closed cover on desktop
+      bookEl.classList.toggle('is-closed', currentSheet === 0);
+      bookEl.classList.toggle('is-back-closed', currentSheet === totalSheets);
+
+      // Mobile Single-Page Adaptive Logic
+      document.querySelectorAll('.mobile-active-page').forEach(el => el.remove());
+      if (isMobile) {
+        const allFaces = [];
+        sheets.forEach((s) => {
+          allFaces.push(s.querySelector('.page-front'));
+          allFaces.push(s.querySelector('.page-back'));
+        });
+        mobilePageIndex = Math.max(0, Math.min(mobilePageIndex, allFaces.length - 1));
+        const clone = document.createElement('div');
+        clone.className = 'mobile-active-page';
+        clone.innerHTML = allFaces[mobilePageIndex].innerHTML;
+        bookEl.appendChild(clone);
+
+        document.getElementById('page-indicator').textContent = `${mobilePageIndex + 1} / ${allFaces.length}`;
+        document.getElementById('btn-prev').disabled = mobilePageIndex === 0;
+        document.getElementById('btn-next').disabled = mobilePageIndex === allFaces.length - 1;
+        return;
+      }
+
+      // Update Desktop Navigation Labels
+      const indicator = document.getElementById('page-indicator');
+      const topicLabel = document.getElementById('nav-topic-label');
+      document.getElementById('btn-prev').disabled = currentSheet === 0;
+      document.getElementById('btn-next').disabled = currentSheet === totalSheets;
+
+      if (currentSheet === 0) {
+        indicator.textContent = "Мұқаба";
+        topicLabel.textContent = "Мұқаба • Функционалдық сауаттылық тапсырмалар жинағы";
+      } else if (currentSheet === 1) {
+        indicator.textContent = "1 / 28";
+        topicLabel.textContent = "Мазмұны • 12 тақырыптық модуль (PISA форматы)";
+      } else if (currentSheet >= 2 && currentSheet <= 13) {
+        const t = TOPICS_DATA[currentSheet - 2];
+        indicator.textContent = `${t.id * 2}–${t.id * 2 + 1} / 28`;
+        topicLabel.textContent = `${t.badge}: ${t.title}`;
+      } else if (currentSheet === 14) {
+        indicator.textContent = "26–27 / 28";
+        topicLabel.textContent = "Мұғалімге арналған жауаптар және PISA бағалау критерийлері";
+      } else {
+        indicator.textContent = "Соңы";
+        topicLabel.textContent = "Кітаптың соңғы мұқабасы • Маканова Венера Жанабаевна";
+      }
+    }
+
+    function flipNext() {
+      const isMobile = window.innerWidth <= 900;
+      if (isMobile) {
+        mobilePageIndex++;
+        playPageFlipSound();
+        updateBookState();
+        return;
+      }
+      if (currentSheet < sheets.length) {
+        currentSheet++;
+        playPageFlipSound();
+        updateBookState();
+      }
+    }
+
+    function flipPrev() {
+      const isMobile = window.innerWidth <= 900;
+      if (isMobile) {
+        if (mobilePageIndex > 0) {
+          mobilePageIndex--;
+          playPageFlipSound();
+          updateBookState();
+        }
+        return;
+      }
+      if (currentSheet > 0) {
+        currentSheet--;
+        playPageFlipSound();
+        updateBookState();
+      }
+    }
+
+    function goToSheet(targetIndex) {
+      const isMobile = window.innerWidth <= 900;
+      if (isMobile) {
+        mobilePageIndex = targetIndex === 0 ? 0 : targetIndex * 2 - 1;
+        playPageFlipSound();
+        updateBookState();
+        return;
+      }
+      if (targetIndex !== currentSheet) {
+        currentSheet = Math.max(0, Math.min(targetIndex, sheets.length));
+        playPageFlipSound();
+        updateBookState();
+      }
+    }
+
+    // =========================================================================
+    // 4. INTERACTIVE CONTROLS (SOLUTIONS, SOUND, FULLSCREEN, DOWNLOAD HTML)
+    // =========================================================================
+    function toggleSolution(id, btn) {
+      const box = document.getElementById(id);
+      if (!box) return;
+      const isOpen = box.classList.toggle('open');
+      btn.innerHTML = isOpen ? '<span>🙈 Жасыру</span>' : '<span>👁 Шешуі және критерий</span>';
+    }
+
+    function toggleAllSolutions(openState) {
+      document.querySelectorAll('.solution-box').forEach(box => {
+        box.classList.toggle('open', openState);
+      });
+      document.querySelectorAll('.task-actions .btn-solution').forEach(btn => {
+        btn.innerHTML = openState ? '<span>🙈 Жасыру</span>' : '<span>👁 Шешуі және критерий</span>';
+      });
+      showToast(openState ? 'Барлық 60 тапсырманың шешуі ашылды' : 'Барлық жауаптар жасырылды');
+    }
+
+    function toggleTocModal(show) {
+      document.getElementById('toc-modal').classList.toggle('open', show);
+    }
+
+    function toggleSound() {
+      soundEnabled = !soundEnabled;
+      document.getElementById('btn-sound').textContent = soundEnabled ? '🔊' : '🔇';
+      showToast(soundEnabled ? 'Парақтау дыбысы қосылды' : 'Дыбыс өшірілді');
+    }
+
+    function toggleFullscreen() {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen().catch(() => {});
+      } else {
+        document.exitFullscreen().catch(() => {});
+      }
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => t.classList.remove('show'), 2400);
+    }
+
+    function downloadStandaloneHTML() {
+      const htmlContent = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+      const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'matematika_6_synyp_3d_flipbook_kok.html';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('Көк тақырыпты HTML файл компьютеріңізге жүктелді!');
+    }
+
+    // Keyboard & Touch Swipe Support
+    document.addEventListener('keydown', (e) => {
+      if (e.target.tagName === 'INPUT') return;
+      if (e.key === 'ArrowRight') flipNext();
+      if (e.key === 'ArrowLeft') flipPrev();
+      if (e.key === 'Escape') toggleTocModal(false);
+    });
+
+    let touchStartX = 0;
+    bookEl.addEventListener('touchstart', (e) => {
+      touchStartX = e.changedTouches[0].screenX;
+    }, { passive: true });
+
+    bookEl.addEventListener('touchend', (e) => {
+      const diff = e.changedTouches[0].screenX - touchStartX;
+      if (Math.abs(diff) > 55) {
+        if (diff < 0) flipNext();
+        else flipPrev();
+      }
+    }, { passive: true });
+
+    window.addEventListener('resize', updateBookState);
+
+    // Initialize on load
+    window.onload = function () {
+      buildBook();
+      updateBookState();
+    };
+  </script>
+</body>
+</html>
